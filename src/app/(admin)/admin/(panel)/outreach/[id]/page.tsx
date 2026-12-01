@@ -9,14 +9,14 @@ import AutoRefresh from "@/components/admin/AutoRefresh";
 import PageNotice from "@/components/admin/PageNotice";
 import { marketTitle } from "@/lib/market";
 import { plural } from "@/lib/plural";
-import { closeStaleCampaigns, isGenericEmail, type OutreachCampaign, type OutreachMessage } from "@/lib/outreach/campaigns";
+import { closeStaleCampaigns, isGenericEmail, unwrittenLeads, type OutreachCampaign, type OutreachMessage } from "@/lib/outreach/campaigns";
 import { legalFooterHtml, signatureHtml, unsubscribeUrl } from "@/lib/outreach/footer";
 import { logoDataUrl, readLogo, shownSize } from "@/lib/outreach/logo";
 import { readOutreachSettings } from "@/lib/outreach/settings";
 import { campaignStats } from "@/lib/outreach/stats";
 import { MessageStatus, OutreachStatus } from "../ui";
 import {
-  approveOutreach, deleteOutreach, pauseOutreach, resumeOutreach, rewriteOutreachLead, saveLeadDrafts, sendOutreachNow,
+  approveOutreach, continueOutreach, deleteOutreach, pauseOutreach, resumeOutreach, rewriteOutreachLead, saveLeadDrafts, sendOutreachNow,
   sendOutreachTest, toggleLead,
 } from "../../../outreach-actions";
 
@@ -40,7 +40,11 @@ export default async function OutreachCampaignPage({ params, searchParams }: { p
       ? db().from("market_reports").select("id, country, roles").eq("id", campaign.market_report_id).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
-  const logo = await readLogo().catch(() => null);
+  const [logo, unwritten] = await Promise.all([readLogo().catch(() => null), unwrittenLeads(campaign).catch(() => [] as string[])]);
+  const chosen = campaign.filters.lead_ids?.length ?? 0;
+  // The first log line says how many leads matched and why the others were left out.
+  const firstLine = (campaign.log ?? "").split("\n")[0];
+  const skippedAtPick = /Vybraté leady: \d+/.test(firstLine) ? firstLine.replace(/^.*?Vybraté leady: \d+,?\s*/, "").replace(/\.$/, "").trim() : "";
   const messages = (rows ?? []) as Row[];
   const byLead = new Map<string, Row[]>();
   for (const m of messages) byLead.set(m.lead_id, [...(byLead.get(m.lead_id) ?? []), m]);
@@ -91,6 +95,27 @@ export default async function OutreachCampaignPage({ params, searchParams }: { p
       {notice && <PageNotice param="notice">{notice}</PageNotice>}
       {campaign.error && <p className="notice notice--error" role="alert">{campaign.error}</p>}
       {campaign.status === "generating" && <p className="notice notice--busy" role="status">Claude píše e-maily, firmy pribúdajú postupne. Stránka sa obnovuje sama.</p>}
+      {chosen > 0 && (
+        <div className="notice notice--info">
+          <p style={{ margin: 0 }}>
+            <strong>Vybraté firmy: {chosen}</strong>, návrhy má {chosen - unwritten.length}
+            {unwritten.length > 0 && campaign.status !== "generating" ? <>, <strong>bez návrhu {unwritten.length}</strong></> : null}.
+            {skippedAtPick && <> Pri výbere: {skippedAtPick}.</>}
+          </p>
+          {chosen < campaign.filters.max && (
+            <p className="muted small" style={{ margin: "6px 0 0" }}>
+              Žiadali ste najviac {campaign.filters.max} firiem, podmienkam však zodpovedalo len {chosen}. Viac firiem dostanete s ďalšími krajinami,
+              tiermi alebo stavmi leadov, bez filtra „len malé a stredné firmy“ či „len e-mail na osobu“, alebo keď leadom doplníte kontakty („Preskúmať znova s Claude“).
+            </p>
+          )}
+          {unwritten.length > 0 && (campaign.status === "review" || campaign.status === "failed") && (
+            <form action={continueOutreach} style={{ marginTop: 8 }}>
+              <input type="hidden" name="id" value={id} />
+              <SubmitButton className="abtn abtn--primary abtn--small" pending="Spúšťam…">Dopísať zvyšné firmy ({unwritten.length})</SubmitButton>
+            </form>
+          )}
+        </div>
+      )}
       {campaign.status === "review" && (
         <p className="notice notice--info">
           Prečítajte si návrhy, upravte, čo treba, alebo firmu vynechajte. Tlačidlom „Poslať test mne“ si e-mail pozriete
