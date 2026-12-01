@@ -95,7 +95,7 @@ async function runSync(reset: boolean): Promise<SyncResult> {
   }
 }
 
-function imapClient(config: MailConfig): ImapFlow {
+export function imapClient(config: MailConfig): ImapFlow {
   const client = new ImapFlow({
     host: config.host,
     port: config.port,
@@ -149,7 +149,7 @@ async function readMailbox(config: MailConfig, cursors: Record<string, FolderCur
   }
 }
 
-async function sentFolder(client: ImapFlow, configured: string | null): Promise<string> {
+export async function sentFolder(client: ImapFlow, configured: string | null): Promise<string> {
   const folders = await client.list();
   const byName = (name: string) =>
     folders.find((f) => f.path === name) ?? folders.find((f) => f.path.toLowerCase() === name.toLowerCase() || f.name.toLowerCase() === name.toLowerCase());

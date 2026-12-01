@@ -16,13 +16,38 @@ export const COMPANY_MAILBOX = "office@ktechnology.sk";
 
 export const DEFAULT_HOST = "imap.websupport.sk";
 export const DEFAULT_PORT = 993;
+/** SMTP for the e-mail campaigns: the same login, Websupport's smtp.websupport.sk with TLS on 465. */
+export const DEFAULT_SMTP_PORT = 465;
+
+/** "imap.firma.sk" → "smtp.firma.sk"; any other host is kept (many providers use one host for both). */
+export function defaultSmtpHost(imapHost: string): string {
+  return imapHost.replace(/^imap\./i, "smtp.");
+}
 
 const KEY = "mail_account";
 
-export type MailConfig = { host: string; port: number; user: string; password: string; sentFolder: string | null };
+export type MailConfig = {
+  host: string;
+  port: number;
+  user: string;
+  password: string;
+  sentFolder: string | null;
+  /** Outgoing mail (e-mail campaigns), with the same user and password. */
+  smtpHost: string;
+  smtpPort: number;
+};
 
 /** What the settings row holds; `password` is encrypted. */
-type StoredAccount = { host: string; port: number; user: string; sent_folder: string | null; password: string; updated_at: string };
+type StoredAccount = {
+  host: string;
+  port: number;
+  user: string;
+  sent_folder: string | null;
+  smtp_host?: string | null;
+  smtp_port?: number | null;
+  password: string;
+  updated_at: string;
+};
 
 /** Safe for the browser: everything but the password. */
 export type MailAccountView = {
@@ -30,6 +55,8 @@ export type MailAccountView = {
   port: number;
   user: string;
   sentFolder: string;
+  smtpHost: string;
+  smtpPort: number;
   hasPassword: boolean;
   updatedAt: string | null;
 };
@@ -49,15 +76,22 @@ export function missingMailEnv(): string[] {
   return MAIL_ENV.filter((name) => !process.env[name]?.trim());
 }
 
-/** The fallback from IMAP_* env vars, or null when one is missing. */
+const envSmtp = (imapHost: string) => ({
+  smtpHost: process.env.SMTP_HOST?.trim() || defaultSmtpHost(imapHost),
+  smtpPort: Number(process.env.SMTP_PORT) || DEFAULT_SMTP_PORT,
+});
+
+/** The fallback from IMAP_* env vars (SMTP_HOST/SMTP_PORT optional), or null when one is missing. */
 export function envMailConfig(): MailConfig | null {
   if (missingMailEnv().length) return null;
+  const host = process.env.IMAP_HOST!.trim();
   return {
-    host: process.env.IMAP_HOST!.trim(),
+    host,
     port: Number(process.env.IMAP_PORT) || DEFAULT_PORT,
     user: process.env.IMAP_USER!.trim(),
     password: process.env.IMAP_PASSWORD!,
     sentFolder: process.env.IMAP_SENT_FOLDER?.trim() || null,
+    ...envSmtp(host),
   };
 }
 
@@ -72,6 +106,8 @@ async function readStored(): Promise<StoredAccount | null> {
       port: Number(v.port) || DEFAULT_PORT,
       user: String(v.user),
       sent_folder: v.sent_folder ? String(v.sent_folder) : null,
+      smtp_host: v.smtp_host ? String(v.smtp_host) : null,
+      smtp_port: Number(v.smtp_port) || null,
       password: String(v.password ?? ""),
       updated_at: String(v.updated_at ?? ""),
     };
@@ -87,24 +123,31 @@ export async function mailSetup(): Promise<MailSetup> {
   const env = envMailConfig();
   if (stored) {
     const password = stored.password ? decryptSecret(stored.password) : null;
+    const smtpHost = stored.smtp_host || defaultSmtpHost(stored.host);
+    const smtpPort = stored.smtp_port || DEFAULT_SMTP_PORT;
     const view: MailAccountView = {
       host: stored.host,
       port: stored.port,
       user: stored.user,
       sentFolder: stored.sent_folder ?? "",
+      smtpHost,
+      smtpPort,
       hasPassword: password !== null,
       updatedAt: stored.updated_at || null,
     };
     if (password !== null) {
-      return { config: { host: stored.host, port: stored.port, user: stored.user, password, sentFolder: stored.sent_folder }, source: "admin", unreadable: false, view };
+      const config = { host: stored.host, port: stored.port, user: stored.user, password, sentFolder: stored.sent_folder, smtpHost, smtpPort };
+      return { config, source: "admin", unreadable: false, view };
     }
     return { config: env, source: env ? "env" : null, unreadable: Boolean(stored.password), view };
   }
+  const host = env?.host ?? process.env.IMAP_HOST?.trim() ?? DEFAULT_HOST;
   const view: MailAccountView = {
-    host: env?.host ?? process.env.IMAP_HOST?.trim() ?? DEFAULT_HOST,
+    host,
     port: env?.port ?? (Number(process.env.IMAP_PORT) || DEFAULT_PORT),
     user: env?.user ?? process.env.IMAP_USER?.trim() ?? COMPANY_MAILBOX,
     sentFolder: env?.sentFolder ?? "",
+    ...envSmtp(host),
     hasPassword: false,
     updatedAt: null,
   };
@@ -133,6 +176,8 @@ export async function saveMailAccount(config: MailConfig): Promise<boolean> {
     port: config.port,
     user: config.user,
     sent_folder: config.sentFolder,
+    smtp_host: config.smtpHost,
+    smtp_port: config.smtpPort,
     password: encryptSecret(config.password),
     updated_at: new Date().toISOString(),
   };
