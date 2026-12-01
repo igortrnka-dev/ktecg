@@ -48,6 +48,12 @@ const DEFAULTS: Record<string, () => Row> = {
     team_approx: false, parties: [], photo: null, gallery: [], stock_photo: null, parties_approved: false,
     team_approved: false, photos_approved: false, text: {}, created_at: now(), updated_at: now(),
   }),
+  mindmaps: () => ({ nodes: [], created_at: now(), updated_at: now() }),
+  team_members: () => ({ email: null, created_at: now() }),
+  tasks: () => ({
+    description: "", status: "todo", priority: "normal", assignee_id: null, due_date: null, position: 0,
+    created_at: now(), updated_at: now(), done_at: null,
+  }),
   lead_emails: () => ({
     folder: null, kind: "normal", from_email: null, from_name: null, to_emails: [], cc_emails: [], subject: null,
     snippet: null, body: null, sent_at: null, in_reply_to: null, created_at: now(),
@@ -72,6 +78,7 @@ const ON_DELETE: Record<string, { table: string; fk: string; cascade: boolean }[
     { table: "leads", fk: "campaign_id", cascade: false },
   ],
   lead_runs: [{ table: "leads", fk: "run_id", cascade: false }],
+  team_members: [{ table: "tasks", fk: "assignee_id", cascade: false }],
   leads: [
     { table: "lead_events", fk: "lead_id", cascade: true },
     { table: "lead_emails", fk: "lead_id", cascade: true },
