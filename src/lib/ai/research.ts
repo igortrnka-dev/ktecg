@@ -21,6 +21,8 @@ export async function webResearch(opts: {
   prompt: string;
   maxSearches: number;
   usage: Usage;
+  /** Called as each web search starts, with its query, so the caller can show progress. */
+  onSearch?: (query: string) => void;
 }): Promise<string> {
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: opts.prompt }];
 
@@ -34,6 +36,15 @@ export async function webResearch(opts: {
       tools: [{ type: "web_search_20260209", name: "web_search", max_uses: opts.maxSearches }],
       messages,
     });
+    if (opts.onSearch) {
+      const onSearch = opts.onSearch;
+      stream.on("contentBlock", (block) => {
+        if (block.type === "server_tool_use" && block.name === "web_search") {
+          const query = (block.input as { query?: unknown } | null)?.query;
+          onSearch(typeof query === "string" ? query : "");
+        }
+      });
+    }
     const message = await stream.finalMessage();
     addUsage(opts.usage, message.usage);
 
