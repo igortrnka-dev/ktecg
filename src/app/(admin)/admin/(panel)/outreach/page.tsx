@@ -13,6 +13,8 @@ import { closeStaleCampaigns, MAX_LEADS, SME_MAX_EMPLOYEES, type OutreachCampaig
 import { campaignStats } from "@/lib/outreach/stats";
 import { inSendingHours, readSendState, sentLastDay } from "@/lib/outreach/send";
 import { missingForSending, readOutreachSettings } from "@/lib/outreach/settings";
+import { signatureHtml } from "@/lib/outreach/footer";
+import { logoDataUrl, readLogo, shownSize } from "@/lib/outreach/logo";
 import { OutreachStatus } from "./ui";
 import { addOptOut, createOutreach, saveOutreachSettings } from "../../outreach-actions";
 
@@ -40,6 +42,7 @@ export default async function Outreach({ searchParams }: { searchParams: Promise
       </>
     );
   }
+  const logo = await readLogo().catch(() => null);
   const campaigns = (campaignRows ?? []) as OutreachCampaign[];
   const reports = (reportRows ?? []) as Report[];
   const stats = await campaignStats(campaigns);
@@ -159,6 +162,9 @@ export default async function Outreach({ searchParams }: { searchParams: Promise
             <label className="check">
               <input type="checkbox" name="sme" defaultChecked /> Len malé a stredné firmy (vynechať leady s viac ako {SME_MAX_EMPLOYEES} zamestnancami; firmy bez údaja o veľkosti ostanú)
             </label>
+            <label className="check">
+              <input type="checkbox" name="personal" /> Len firmy s e-mailom na konkrétnu osobu (vynechať tie, kde poznáme iba info@, office@ a pod.)
+            </label>
             <div className="row3">
               <label className="afield"><span>Najviac firiem</span><input name="max" type="number" min={1} max={MAX_LEADS} defaultValue={20} /></label>
               <label className="afield">
@@ -174,7 +180,8 @@ export default async function Outreach({ searchParams }: { searchParams: Promise
               <textarea name="instructions" rows={3} maxLength={2000} placeholder="napr. zdôrazni zváračov s certifikátmi EN ISO 9606, ponúkni nástup v januári" />
             </label>
             <p className="muted small">
-              Vyberú sa leady s verejnou e-mailovou adresou kontaktu, ktoré nie sú v inej otvorenej kampani a neodhlásili sa,
+              Kampaň píše prednostne menovanej kontaktnej osobe s vlastným e-mailom (napr. konateľ, vedúci výroby); ak ju
+              lead nemá, všeobecnej adrese firmy s prosbou o odovzdanie. Vyberú sa leady s verejnou e-mailovou adresou kontaktu, ktoré nie sú v inej otvorenej kampani a neodhlásili sa,
               od najlepšieho skóre. Claude píše jednu firmu po druhej, pri 20 firmách to trvá niekoľko minút.
             </p>
             <div className="actions"><SubmitButton className="abtn abtn--primary" pending="Vyberám leady…"><Icon name="spark" />Vytvoriť a nechať Claude napísať</SubmitButton></div>
@@ -190,10 +197,25 @@ export default async function Outreach({ searchParams }: { searchParams: Promise
           </div>
           <form action={saveOutreachSettings} className="card__body stack">
             <label className="check"><input key={String(settings.enabled)} type="checkbox" name="enabled" defaultChecked={settings.enabled} /> <strong>Odosielanie zapnuté</strong> (vypnutím sa zastaví všetko naraz)</label>
+            <h3 className="small" style={{ margin: "8px 0 0" }}>Podpis pod e-mailom</h3>
             <div className="row2">
               <label className="afield"><span>Meno odosielateľa</span><input name="sender_name" defaultValue={settings.sender_name} placeholder="napr. Igor Trnka" maxLength={100} /></label>
-              <label className="afield"><span>Web pod podpisom (nepovinné)</span><input name="website" defaultValue={settings.website} placeholder="www.ktechnology.sk" maxLength={200} /></label>
+              <label className="afield"><span>Funkcia (nepovinné)</span><input name="sender_title" defaultValue={settings.sender_title} placeholder="napr. konateľ" maxLength={100} /></label>
             </div>
+            <div className="row2">
+              <label className="afield"><span>Telefón (nepovinné)</span><input name="phone" defaultValue={settings.phone} placeholder="+421 900 000 000" maxLength={50} /></label>
+              <label className="afield"><span>Web (nepovinné)</span><input name="website" defaultValue={settings.website} placeholder="www.ktechnology.sk" maxLength={200} /></label>
+            </div>
+            <label className="afield"><span>Ďalší riadok (nepovinné, napr. slogan alebo LinkedIn)</span><input name="signature_extra" defaultValue={settings.signature_extra} maxLength={200} /></label>
+            <div className="row2">
+              <label className="afield"><span>{logo ? "Vymeniť logo" : "Logo (PNG, JPG alebo GIF, do 300 kB)"}</span><input type="file" name="logo_file" accept="image/png,image/jpeg,image/gif" /></label>
+              {logo && <label className="check" style={{ alignSelf: "end" }}><input type="checkbox" name="logo_remove" /> Odstrániť logo</label>}
+            </div>
+            <div className="stack" style={{ gap: 6 }}>
+              <span className="muted small">Náhľad podpisu (logo sa v e-maile zobrazí priamo, bez sťahovania z webu):</span>
+              <div className="sigpreview" dangerouslySetInnerHTML={{ __html: signatureHtml(settings, logo ? { src: logoDataUrl(logo), ...shownSize(logo) } : null) }} />
+            </div>
+            <h3 className="small" style={{ margin: "8px 0 0" }}>Údaje firmy do pätičky</h3>
             <label className="afield"><span>Firma</span><input name="company_name" defaultValue={settings.company_name} maxLength={150} /></label>
             <label className="afield"><span>Adresa sídla</span><input name="address" defaultValue={settings.address} placeholder="ulica, PSČ mesto, Slovensko" maxLength={300} /></label>
             <label className="afield"><span>IČO (nepovinné)</span><input name="reg_no" defaultValue={settings.reg_no} placeholder="IČO 12 345 678" maxLength={100} /></label>

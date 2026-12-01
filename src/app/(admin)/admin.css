@@ -1958,6 +1958,9 @@ fieldset.afield {
   .spinner,
   .runprog__bar > span {
     animation: none;
+  }
+}
+
 /* Schránka (webmail): fills the window height; the three panes scroll on their own. */
 .content:has(> .webmail) {
   max-width: none;
@@ -2292,4 +2295,14 @@ fieldset.afield {
 }
 .compose__signature textarea {
   width: 100%;
+}
+
+/* Preview of the campaign e-mail signature: shown on white, like in a mail client. */
+.sigpreview {
+  background: #fff;
+  color: #222;
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 8px;
+  padding: 14px 16px;
+  overflow-x: auto;
 }

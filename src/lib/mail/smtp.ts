@@ -48,6 +48,9 @@ export type OutgoingMail = {
   toName?: string | null;
   subject: string;
   text: string;
+  /** The HTML version next to the text one, with its inline images (referenced as cid:…). */
+  html?: string;
+  inline?: { cid: string; filename: string; contentType: string; content: Buffer }[];
   messageId: string;
   inReplyTo?: string | null;
   references?: string[];
@@ -63,6 +66,8 @@ async function compose(config: MailConfig, mail: OutgoingMail): Promise<Buffer> 
     to: mail.toName ? { name: mail.toName, address: mail.to } : mail.to,
     subject: mail.subject,
     text: mail.text,
+    html: mail.html,
+    attachments: mail.inline?.map((a) => ({ ...a, contentDisposition: "inline" as const })),
     messageId: mail.messageId,
     inReplyTo: mail.inReplyTo ?? undefined,
     references: mail.references?.length ? mail.references : undefined,

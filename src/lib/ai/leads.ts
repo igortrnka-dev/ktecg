@@ -155,7 +155,10 @@ in ${lead.outreach_language || "the main business language of the company's coun
     prompt: `Research ${lead.company_name} (${lead.website || lead.domain || "website unknown"}, ${lead.country || "country unknown"}).
 Find: what they do and their size (number of employees, independent or part of a group); current job ads for skilled trades; expansions, new plants or lines, project wins,
 outages or shutdowns in the last 6 months; and public decision makers for hiring, operations or procurement
-with role and public contact details. Cite source URLs.`,
+(in a small or mid-sized firm usually the managing director/owner, the plant or production manager, or the HR lead)
+with role and public contact details. Look for each person's direct business e-mail on the imprint/Impressum, team or contact
+pages, press releases, trade-fair listings and job ads (the HR contact named in a job ad often has a direct address).
+Report an e-mail only exactly as published; never guess or build one from a name pattern. Cite source URLs.`,
   });
 
   const result = await extract({

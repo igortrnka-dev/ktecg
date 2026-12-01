@@ -114,7 +114,8 @@ Look for small and mid-sized companies (about 10-250 employees), not large corpo
 For each company, report: name, website, country and city, industry, approximate number of employees, what they do,
 the concrete buying signals with source URLs (job ads for the roles above, expansions, new plants or lines,
 large project wins, outages/shutdowns, labour-shortage statements), and publicly listed decision makers
-(HR/recruiting, plant or project managers, procurement) with their role and any public contact details.`,
+(managing director/owner, HR/recruiting, plant or project managers, procurement) with their role and any public contact details,
+preferring each person's direct business e-mail as published (imprint/Impressum, team page, job ads); never guess an address.`,
     });
     // Saved before extraction so the paid-for research survives a failed or interrupted step.
     await note(`${runLog.researched(usage.web_searches)}\n\n${findings}\n`);

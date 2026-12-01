@@ -9,7 +9,7 @@ export const Signal = z.object({
 export const Contact = z.object({
   name: z.string(),
   role: z.string(),
-  email: z.string().describe("Only if published publicly, else empty string"),
+  email: z.string().describe("This person's own e-mail, only exactly as published publicly (never guessed from a name pattern); a shared mailbox like info@ only if published as theirs; else empty string"),
   phone: z.string().describe("Only if published publicly, else empty string"),
   linkedin: z.string().describe("Profile URL if found, else empty string"),
 });
