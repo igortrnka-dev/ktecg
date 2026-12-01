@@ -5,7 +5,7 @@ import { fmtDate } from "@/components/admin/ui";
 import { mailSetup } from "@/lib/mail/config";
 import { BrowseError, listFolders, listMessages, readMessage, type FolderInfo, type FullMessage, type MessageList } from "@/lib/mail/browse";
 
-type Search = { f?: string; p?: string; q?: string; m?: string; img?: string };
+type Search = { f?: string; p?: string; q?: string; m?: string; img?: string; sent?: string };
 
 /** Remote content (tracking pixels, scripts, forms) stays blocked unless "Zobraziť obrázky" is on; links open in a new tab. */
 function htmlDoc(html: string, images: boolean): string {
@@ -87,7 +87,9 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<Se
           <button className="abtn"><Icon name="search" />Hľadať</button>
         </form>
         <Link className="abtn" href={href({})} title="Načítať znova"><Icon name="refresh" />Obnoviť</Link>
+        <Link className="abtn abtn--primary" href="/admin/inbox/compose"><Icon name="plus" />Nová správa</Link>
       </header>
+      {sp.sent && <p className="notice notice--ok" role="status">E-mail bol odoslaný a uložený do Odoslanej pošty.</p>}
 
       {error ? (
         <p className="notice notice--error" role="alert">{error}</p>
@@ -155,6 +157,14 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<Se
                 <div className="webmail__msg-head">
                   <Link className="webmail__back abtn" href={href({ m: "" })}><Icon name="back" />Späť na zoznam</Link>
                   <h2>{message.subject || "(bez predmetu)"}</h2>
+                  <div className="webmail__actions">
+                    {(["reply", "replyall", "forward"] as const).map((mode) => (
+                      <Link key={mode} className="abtn" href={`/admin/inbox/compose?${new URLSearchParams({ mode, f: folder, m: String(uid) })}`}>
+                        <Icon name={mode === "forward" ? "arrow" : "back"} />
+                        {mode === "reply" ? "Odpovedať" : mode === "replyall" ? "Odpovedať všetkým" : "Preposlať"}
+                      </Link>
+                    ))}
+                  </div>
                   <dl className="webmail__meta">
                     <dt>Od</dt><dd>{message.from || "—"}</dd>
                     {message.to && <><dt>Komu</dt><dd>{message.to}</dd></>}
