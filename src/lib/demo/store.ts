@@ -54,23 +54,35 @@ const DEFAULTS: Record<string, () => Row> = {
     description: "", status: "todo", priority: "normal", assignee_id: null, due_date: null, position: 0,
     created_at: now(), updated_at: now(), done_at: null,
   }),
+  outreach_campaigns: () => ({
+    status: "generating", market_report_id: null, filters: {}, instructions: "", follow_ups: 2, follow_up_days: 4, log: "",
+    error: null, usage: {}, approved_at: null, created_at: now(), finished_at: null,
+  }),
+  outreach_messages: () => ({
+    step: 0, to_email: null, to_name: null, language: null, subject: "", body: "", status: "draft", note: null,
+    scheduled_at: null, sent_at: null, message_id: null, created_at: now(), updated_at: now(),
+  }),
+  email_optouts: () => ({ lead_id: null, source: "link", created_at: now() }),
   lead_emails: () => ({
     folder: null, kind: "normal", from_email: null, from_name: null, to_emails: [], cc_emails: [], subject: null,
     snippet: null, body: null, sent_at: null, in_reply_to: null, created_at: now(),
   }),
 };
 
-const PRIMARY_KEY: Record<string, string> = { settings: "key" };
+const PRIMARY_KEY: Record<string, string> = { settings: "key", email_optouts: "email" };
 /** Unique column sets: a row clashes when another row has the same non-null values in all of them. */
 const UNIQUE: Record<string, string[][]> = {
   leads: [["domain"]],
   lead_emails: [["lead_id", "message_id"]],
+  outreach_messages: [["campaign_id", "lead_id", "step"]],
+  email_optouts: [["email"]],
   projects: [["slug"]],
 };
 /** Embeddable relations, e.g. `select("*, campaigns(name)")`. */
 const EMBEDS: Record<string, { fk: string; table: string }> = {
   campaigns: { fk: "campaign_id", table: "campaigns" },
   leads: { fk: "lead_id", table: "leads" },
+  outreach_campaigns: { fk: "campaign_id", table: "outreach_campaigns" },
 };
 const ON_DELETE: Record<string, { table: string; fk: string; cascade: boolean }[]> = {
   campaigns: [
@@ -83,7 +95,11 @@ const ON_DELETE: Record<string, { table: string; fk: string; cascade: boolean }[
     { table: "lead_events", fk: "lead_id", cascade: true },
     { table: "lead_emails", fk: "lead_id", cascade: true },
     { table: "inquiries", fk: "lead_id", cascade: false },
+    { table: "outreach_messages", fk: "lead_id", cascade: true },
+    { table: "email_optouts", fk: "lead_id", cascade: false },
   ],
+  outreach_campaigns: [{ table: "outreach_messages", fk: "campaign_id", cascade: true }],
+  market_reports: [{ table: "outreach_campaigns", fk: "market_report_id", cascade: false }],
 };
 
 // Kept on globalThis so the data survives hot reloads of this module in dev.
@@ -337,7 +353,7 @@ class Query implements PromiseLike<Result> {
           const error = this.clash({ ...row, ...this.patch }, rows.filter((r) => r !== row));
           if (error) return { data: null, error, count: null };
         }
-        const touch = this.table === "leads" ? { updated_at: now() } : {};
+        const touch = this.table === "leads" || this.table === "outreach_messages" ? { updated_at: now() } : {};
         for (const row of out) Object.assign(row, this.patch, touch);
         break;
       }

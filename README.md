@@ -26,7 +26,21 @@ admin that uses Claude to find, qualify and draft outreach to sales leads.
     and only get the step; a won customer's mail sets none), a sent e-mail sets the follow-up unless a next step was
     set by hand, a bounce sets "Overiť e-mail kontaktu". E-mails older than 14 days (the first sync and *Prehľadať
     znova 90 dní* read 90 days back) change neither status nor next step. Each recorded e-mail is written to the
-    lead's history. Read-only: nothing is sent, moved or marked as read.
+    lead's history. The sync itself is read-only: nothing is moved or marked as read.
+  - *E-mailové kampane*: Claude writes each chosen lead (by country, tier, status; only leads with a public contact
+    address, not opted out and not in another open campaign; up to 50) a personal first e-mail and 0–3 follow-ups in
+    the lead's language, from the lead's research and the newest market analysis of its country (or one picked for the
+    campaign). Nothing is sent until the owner has reviewed the drafts (edit, skip, rewrite, "Poslať test mne") and
+    approved the campaign. Then the server sends from the company mailbox over SMTP (same login as IMAP,
+    smtp.websupport.sk:465 by default) Monday to Friday in the sending hours, within a daily limit across all
+    campaigns, at most 3 e-mails per run with pauses; follow-ups go as replies in the same thread after N working
+    days. Before each e-mail the mail is synced and the lead's remaining e-mails stop if the company replied, the
+    address bounced or opted out, or the lead moved on (replied/meeting/won/lost/disqualified). Every e-mail ends with
+    the signature, a short B2B notice in its language, a one-click unsubscribe link (`/api/unsubscribe`, signed;
+    also `List-Unsubscribe` headers) and the company's name and address; sending stays off until those are filled in
+    and the main switch is on. Sent e-mails are copied to the sent folder and recorded in `lead_emails`, so *Pošta*,
+    the lead's history and status (*Oslovený*) show them at once. The sender runs from a 3-minute timer in the web
+    server (`src/instrumentation.ts`) and from the mail cron job. Needs migration `0009_outreach.sql`.
   - *Nastavenia*: the company profile / ideal-customer text Claude works from. Claude is told to use only
     the facts in it. 0001_init.sql seeds it once, so a project that ran an older 0001 still has the old
     default text (it mentioned Switzerland, the UK, "certified" welders and engagement sizes, and lacked the
@@ -50,11 +64,13 @@ Stack: Next.js 15 (App Router), Supabase (Postgres + Auth), Anthropic API (`clau
    Then in *Authentication → Sign In / Providers* turn off *Allow new users to sign up* (it is on by default)
    and leave *Confirm email* on, so nobody can create an account with the public anon key.
 2. **Env vars** – copy `.env.example` to `.env.local` and fill in the values.
-   For *Pošta* set `IMAP_HOST=imap.websupport.sk`, `IMAP_PORT=993`, `IMAP_USER=office@ktechnology.sk` and
-   `IMAP_PASSWORD` (the mailbox's password, as set in the Websupport admin). The sent folder is found on its own
-   (`\Sent`, then *Sent*, *INBOX.Sent*, *Sent Items*, *Odoslané*); set `IMAP_SENT_FOLDER` to its exact name only if
-   *Pošta* says it was not found.
-   Without these three values the rest of the admin works and *Pošta* explains what is missing.
+   The *Pošta* mailbox is set up in the admin (*Pošta → Nastavenie schránky*: server, port, user, password, optional
+   sent folder), with *Otestovať spojenie*; *Uložiť* tests first and stores only settings the mailbox accepts. It lives
+   in `settings.mail_account` with the password encrypted (AES-256-GCM, key from `MAIL_ENCRYPTION_KEY` if set, else
+   derived from `SUPABASE_SERVICE_ROLE_KEY`; rotating that key means entering the password again). The password is
+   never sent to the browser. No migration is needed. As a fallback while nothing is stored there, the env vars
+   `IMAP_HOST`, `IMAP_PORT`, `IMAP_USER`, `IMAP_PASSWORD` and `IMAP_SENT_FOLDER` still work. The sent folder is found
+   on its own (`\Sent`, then *Sent*, *INBOX.Sent*, *Sent Items*, *Odoslané*) unless one is given.
 3. `npm install && npm run dev` → http://localhost:3000 and http://localhost:3000/admin
 
 ## Deploy on Render
@@ -91,7 +107,7 @@ Render dashboard (`NEXT_PUBLIC_SITE_URL` is the public URL of the web service, s
   run, or *Prehľadať znova 90 dní*, goes back 90 days; e-mails already recorded are not stored or acted on twice.
   The sync runs every 15 minutes through the Render cron job (a separate paid service), in the background when
   *Pošta* or *Prehľad* is opened and the last run is older than 5 minutes, and with *Synchronizovať teraz*. Until
-  the IMAP variables are set, the cron job's call answers 503 and its runs fail.
+  a mailbox is set up, the cron job's call answers 503 and its runs fail.
 - *Zmazať lead* deletes the lead with its history, its recorded e-mails, every website inquiry linked to it or sent
   from one of its contacts' e-mail addresses (unless another lead owns it), and replaces the contacts' e-mails, full
   names, phone numbers and LinkedIn profiles with "[vymazané]" in all AI prospecting run logs and in other leads'

@@ -1,5 +1,5 @@
 import { supabaseConfigured } from "../supabase/config";
-import { mailConfigured } from "../mail/config";
+import { envMailConfig } from "../mail/config";
 
 /**
  * Local preview: `next dev` without Supabase keys serves the admin from in-memory
@@ -16,5 +16,5 @@ export function simulateAi(): boolean {
 
 /** In the preview, the mailbox is simulated unless the IMAP settings are present. */
 export function simulateMail(): boolean {
-  return isDemo() && !mailConfigured();
+  return isDemo() && !envMailConfig();
 }

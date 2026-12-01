@@ -17,7 +17,7 @@ export default async function Dashboard() {
   const today = new Date().toISOString().slice(0, 10);
   const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
   const countLeads = () => db().from("leads").select("id", { count: "exact", head: true });
-  const mailOn = mailConfigured() || simulateMail();
+  const mailOn = (await mailConfigured()) || simulateMail();
   await maybeSyncMail();
 
   const [byStatusCount, { count: week }, { count: hotCount }, { data: hotRows }, { data: dueRows }, { data: runs }, { count: inquiries }, { count: inquiriesWeek }, { data: market }] =

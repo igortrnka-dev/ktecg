@@ -1,6 +1,6 @@
 import { ImapFlow, type FetchMessageObject, type MessageAddressObject } from "imapflow";
 import { simpleParser, type AddressObject } from "mailparser";
-import { mailConfig, mailConfigured, ownAddress, type MailConfig } from "./config";
+import { mailConfig, mailConfigured, ownAddress, ownDomain, type MailConfig } from "./config";
 import { MailStepError, logText, mailErrorText } from "./errors";
 import { leadMatcher, type LeadMatcher } from "./match";
 import { capBody, clean, deliveryReport, headerLines, isListMail, mailKind, normAddress, snippetOf, stripQuoted, uniqueAddresses } from "./parse";
@@ -16,7 +16,7 @@ const SINCE_DAYS = 90;
 const BATCH = 300;
 const MAX_SOURCE = 5 * 1024 * 1024;
 const TIMEOUT_MS = 20_000;
-/** Folder names to try when the server marks no folder as \Sent and IMAP_SENT_FOLDER is not set. */
+/** Folder names to try when the server marks no folder as \Sent and no sent folder is set. */
 const SENT_NAMES = ["sent", "inbox.sent", "sent items", "odoslané"];
 /** Just the headers that decide the kind of a message, fetched with the envelope. */
 const KIND_HEADERS = [
@@ -54,7 +54,7 @@ export function syncMail(options: { reset?: boolean } = {}): Promise<SyncResult>
  * five minutes, or right away while the last run left mail to read. Returns true when it started one.
  */
 export async function maybeSyncMail(): Promise<boolean> {
-  if (!mailConfigured() || g.__ktMailSync) return false;
+  if (g.__ktMailSync || !(await mailConfigured())) return false;
   const state = await readMailState();
   if (isRunning(state)) return false;
   const catchingUp = !state.last_error && (state.stats?.remaining ?? 0) > 0;
@@ -65,7 +65,7 @@ export async function maybeSyncMail(): Promise<boolean> {
 }
 
 async function runSync(reset: boolean): Promise<SyncResult> {
-  const config = mailConfig();
+  const config = await mailConfig();
   if (!config) return { status: "off" };
   const state = await readMailState();
   if (isRunning(state)) return { status: "busy" };
@@ -74,7 +74,7 @@ async function runSync(reset: boolean): Promise<SyncResult> {
 
   const next: MailSyncState = { ...state, folders: reset ? {} : state.folders, last_run_at: startedAt, running_since: null };
   try {
-    const match = await leadMatcher();
+    const match = await leadMatcher(ownDomain(config));
     const reads = await readMailbox(config, next.folders, match);
     const emails = reads.flatMap((r) => r.emails);
     const saved = await recordEmails(emails);
@@ -95,7 +95,7 @@ async function runSync(reset: boolean): Promise<SyncResult> {
   }
 }
 
-async function readMailbox(config: MailConfig, cursors: Record<string, FolderCursor>, match: LeadMatcher) {
+export function imapClient(config: MailConfig): ImapFlow {
   const client = new ImapFlow({
     host: config.host,
     port: config.port,
@@ -111,12 +111,37 @@ async function readMailbox(config: MailConfig, cursors: Record<string, FolderCur
   });
   // Without a listener, a socket error emitted between commands would crash the server process.
   client.on("error", (err) => console.error("IMAP:", logText(err)));
+  return client;
+}
+
+export type MailTestResult = { ok: true; sent: string; inbox: number } | { ok: false; error: string };
+
+/** "Otestovať spojenie": logs in, finds Doručená and Odoslaná pošta and logs out. Reads no message, never throws. */
+export async function testMailbox(config: MailConfig): Promise<MailTestResult> {
+  const client = imapClient(config);
+  try {
+    await client.connect();
+    try {
+      const sent = await sentFolder(client, config.sentFolder);
+      const inbox = await client.status("INBOX", { messages: true });
+      return { ok: true, sent, inbox: (inbox && inbox.messages) || 0 };
+    } finally {
+      await client.logout().catch(() => client.close());
+    }
+  } catch (err) {
+    console.error("Mailbox test failed:", logText(err));
+    return { ok: false, error: mailErrorText(err) };
+  }
+}
+
+async function readMailbox(config: MailConfig, cursors: Record<string, FolderCursor>, match: LeadMatcher) {
+  const client = imapClient(config);
   await client.connect();
   try {
     const sent = await sentFolder(client, config.sentFolder);
     const reads: FolderRead[] = [];
     for (const [path, direction] of [["INBOX", "in"], [sent, "out"]] as const) {
-      reads.push(await readFolder(client, path, direction, cursors[path], match));
+      reads.push(await readFolder(client, path, direction, cursors[path], match, ownAddress(config)));
     }
     return reads;
   } finally {
@@ -124,17 +149,17 @@ async function readMailbox(config: MailConfig, cursors: Record<string, FolderCur
   }
 }
 
-async function sentFolder(client: ImapFlow, configured: string | null): Promise<string> {
+export async function sentFolder(client: ImapFlow, configured: string | null): Promise<string> {
   const folders = await client.list();
   const byName = (name: string) =>
     folders.find((f) => f.path === name) ?? folders.find((f) => f.path.toLowerCase() === name.toLowerCase() || f.name.toLowerCase() === name.toLowerCase());
   if (configured) {
     const found = byName(configured);
-    if (!found) throw new MailStepError(`Priečinok „${configured}“ z IMAP_SENT_FOLDER v schránke nie je. Opravte názov alebo riadok zmažte.`);
+    if (!found) throw new MailStepError(`Priečinok „${configured}“ v schránke nie je. Opravte názov priečinka odoslanej pošty v nastavení schránky alebo ho nechajte prázdny.`);
     return found.path;
   }
   const found = folders.find((f) => f.specialUse === "\\Sent") ?? SENT_NAMES.map(byName).find(Boolean);
-  if (!found) throw new MailStepError("Priečinok s odoslanou poštou sa nenašiel. Doplňte IMAP_SENT_FOLDER (napr. Sent alebo INBOX.Sent).");
+  if (!found) throw new MailStepError("Priečinok s odoslanou poštou sa nenašiel. Doplňte jeho názov v nastavení schránky (napr. Sent alebo INBOX.Sent).");
   return found.path;
 }
 
@@ -157,6 +182,7 @@ async function readFolder(
   defaultDirection: "in" | "out",
   cursor: FolderCursor | undefined,
   match: LeadMatcher,
+  own: string,
 ): Promise<FolderRead> {
   const lock = await client.getMailboxLock(path, { readOnly: true });
   try {
@@ -184,7 +210,7 @@ async function readFolder(
     for (const msg of heads) {
       const env = msg.envelope ?? {};
       const from = { address: normAddress(env.from?.[0]?.address), name: clean(env.from?.[0]?.name).trim() || null };
-      const direction = defaultDirection === "in" && from.address === ownAddress() ? "out" : defaultDirection;
+      const direction = defaultDirection === "in" && from.address === own ? "out" : defaultDirection;
       const headers = headerLines(msg.headers);
       if (direction === "in" && isListMail(headers)) continue;
       let subject = clean(env.subject).trim().slice(0, 500) || null;
