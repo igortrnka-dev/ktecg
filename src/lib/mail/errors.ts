@@ -4,17 +4,18 @@ export class MailStepError extends Error {}
 export class MailDbError extends Error {}
 
 export const MAIL_ERROR = {
-  auth: "Schránka odmietla prihlásenie. Skontrolujte používateľa (celú e-mailovú adresu) a heslo v nastavení schránky.",
-  host: "Server pošty sa nenašiel. Skontrolujte server v nastavení schránky (pre Websupport imap.websupport.sk).",
+  auth: "Schránka odmietla prihlásenie. Skontrolujte používateľa (celú e-mailovú adresu) a heslo v nastavení schránky. Ak sú údaje správne, Websupport zrejme blokuje prihlásenie zo zahraničia (GEO ochrana): server admina beží v Nemecku, preto v admin.websupport.sk pri tejto schránke v Pokročilých nastaveniach → GEO ochrana pridajte Nemecko (zmena platí do 15 minút).",
+  host: "Server pošty sa nenašiel. Skontrolujte server v nastavení schránky (pre Websupport imap.m1.websupport.sk).",
   network: "Nepodarilo sa spojiť so serverom pošty (sieť alebo časový limit). Skontrolujte server a port v nastavení schránky.",
   tls: "Šifrované spojenie so serverom pošty zlyhalo (certifikát). Skontrolujte server a port (993) v nastavení schránky.",
   db: "E-maily sa nepodarilo uložiť do databázy. Skontrolujte, či bola spustená migrácia supabase/migrations/0004_mail.sql; podrobnosti sú v logu servera.",
   /** Pošta and the overview, when lead_emails cannot be read. */
   read: "E-maily sa nepodarilo načítať z databázy. Ak ešte nebola spustená migrácia supabase/migrations/0004_mail.sql, spustite ju v Supabase (SQL Editor).",
   other: "Synchronizácia pošty zlyhala. Podrobnosti sú v logu servera.",
-  smtpAuth: "Server odchádzajúcej pošty (SMTP) odmietol prihlásenie. Skontrolujte používateľa a heslo v nastavení schránky.",
-  smtpHost: "Server odchádzajúcej pošty (SMTP) sa nenašiel. Skontrolujte ho v nastavení schránky (pre Websupport smtp.websupport.sk).",
+  smtpAuth: "Server odchádzajúcej pošty (SMTP) odmietol prihlásenie. Skontrolujte používateľa a heslo v nastavení schránky. Ak sú údaje správne, Websupport zrejme blokuje prihlásenie zo zahraničia (GEO ochrana): server admina beží v Nemecku, preto v admin.websupport.sk pri tejto schránke v Pokročilých nastaveniach → GEO ochrana pridajte Nemecko (zmena platí do 15 minút).",
+  smtpHost: "Server odchádzajúcej pošty (SMTP) sa nenašiel. Skontrolujte ho v nastavení schránky (pre Websupport smtp.m1.websupport.sk).",
   smtpNetwork: "Nepodarilo sa spojiť so serverom odchádzajúcej pošty (SMTP). Skontrolujte server a port (465) v nastavení schránky.",
+  smtpTls: "Šifrované spojenie so serverom odchádzajúcej pošty (SMTP) zlyhalo. Skontrolujte server a port (465 so SSL, 587 so STARTTLS).",
   smtpOther: "Odoslanie e-mailu zlyhalo. Podrobnosti sú v logu servera.",
 };
 
@@ -33,7 +34,7 @@ export function smtpErrorText(err: unknown): string {
   const code = e.code ?? "";
   if (code === "EAUTH" || e.responseCode === 535) return MAIL_ERROR.smtpAuth;
   if (code === "EDNS" || code === "ENOTFOUND" || code === "EAI_AGAIN") return MAIL_ERROR.smtpHost;
-  if (code === "ETLS" || /CERT|SELF_SIGNED|ERR_TLS|ERR_SSL/.test(code)) return MAIL_ERROR.tls;
+  if (code === "ETLS" || /CERT|SELF_SIGNED|ERR_TLS|ERR_SSL/.test(code)) return MAIL_ERROR.smtpTls;
   if (code === "ECONNECTION" || code === "ESOCKET" || NETWORK.has(code)) return MAIL_ERROR.smtpNetwork;
   if (isRecipientRejected(err)) return `Server adresu príjemcu odmietol${e.responseCode ? ` (${e.responseCode})` : ""}.`;
   return MAIL_ERROR.smtpOther;

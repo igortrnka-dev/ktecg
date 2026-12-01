@@ -410,9 +410,9 @@ async function mailFromForm(form: FormData): Promise<MailConfig | string> {
   const sentFolder = String(form.get("sent_folder") ?? "").trim().slice(0, 200) || null;
   const smtpHost = String(form.get("smtp_host") ?? "").trim().toLowerCase() || defaultSmtpHost(host);
   const smtpPort = Number(String(form.get("smtp_port") ?? "").trim() || DEFAULT_SMTP_PORT);
-  if (!HOST.test(host) || host.length > 253) return "Zadajte adresu servera pošty, napr. imap.websupport.sk.";
+  if (!HOST.test(host) || host.length > 253) return "Zadajte adresu servera pošty, napr. imap.m1.websupport.sk.";
   if (!Number.isInteger(port) || port < 1 || port > 65535) return "Port musí byť číslo od 1 do 65535 (pre IMAP so šifrovaním 993).";
-  if (!HOST.test(smtpHost) || smtpHost.length > 253) return "Zadajte server odchádzajúcej pošty, napr. smtp.websupport.sk.";
+  if (!HOST.test(smtpHost) || smtpHost.length > 253) return "Zadajte server odchádzajúcej pošty, napr. smtp.m1.websupport.sk.";
   if (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535) return "Port SMTP musí byť číslo od 1 do 65535 (so šifrovaním 465).";
   if (!user || user.length > 320) return "Zadajte používateľa, zvyčajne celú e-mailovú adresu.";
   if (typed.length > 1000) return "Heslo je príliš dlhé.";

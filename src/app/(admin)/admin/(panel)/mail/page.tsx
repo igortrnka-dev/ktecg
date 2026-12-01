@@ -171,7 +171,7 @@ export default async function Mail({ searchParams }: { searchParams: Promise<Sea
                   ? `Uložené v administrácii${setup.view.updatedAt ? ` ${fmtDate(setup.view.updatedAt)}` : ""}. Zmeny sa najprv otestujú, až potom uložia.`
                   : setup.source === "env"
                     ? "Teraz sa používajú údaje z nastavenia servera (IMAP_*). Keď ich tu uložíte, majú prednosť."
-                    : "Údaje k e-mailovej schránke firmy (pre Websupport imap.websupport.sk, port 993)."}
+                    : "Údaje k e-mailovej schránke firmy (pre Websupport imap.m1.websupport.sk, port 993)."}
               </p>
             </div>
             {setup.source === "admin" && (

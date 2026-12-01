@@ -14,9 +14,9 @@ export const MAIL_ENV = ["IMAP_HOST", "IMAP_USER", "IMAP_PASSWORD"] as const;
 /** Shown as the default address and used as the mailbox of the local preview. */
 export const COMPANY_MAILBOX = "office@ktechnology.sk";
 
-export const DEFAULT_HOST = "imap.websupport.sk";
+export const DEFAULT_HOST = "imap.m1.websupport.sk";
 export const DEFAULT_PORT = 993;
-/** SMTP for the e-mail campaigns: the same login, Websupport's smtp.websupport.sk with TLS on 465. */
+/** SMTP for the e-mail campaigns: the same login, Websupport's smtp.m1.websupport.sk with TLS on 465. */
 export const DEFAULT_SMTP_PORT = 465;
 
 /** "imap.firma.sk" → "smtp.firma.sk"; any other host is kept (many providers use one host for both). */
