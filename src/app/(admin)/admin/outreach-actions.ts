@@ -42,6 +42,7 @@ export async function createOutreach(form: FormData) {
     tiers: form.getAll("tiers").map(String).filter((t) => ["A", "B", "C"].includes(t)),
     statuses: statuses.length ? statuses : ["new", "qualified"],
     max: int(form.get("max"), 1, MAX_LEADS, 20),
+    sme: form.get("sme") === "on",
     instructions: String(form.get("instructions") ?? "").trim().slice(0, 2000),
     follow_ups: int(form.get("follow_ups"), 0, 3, 2),
     follow_up_days: int(form.get("follow_up_days"), 2, 21, 4),

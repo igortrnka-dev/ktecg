@@ -9,7 +9,7 @@ import PageNotice from "@/components/admin/PageNotice";
 import { marketTitle } from "@/lib/market";
 import { mailConfigured } from "@/lib/mail/config";
 import { simulateMail } from "@/lib/demo/mode";
-import { closeStaleCampaigns, MAX_LEADS, type OutreachCampaign } from "@/lib/outreach/campaigns";
+import { closeStaleCampaigns, MAX_LEADS, SME_MAX_EMPLOYEES, type OutreachCampaign } from "@/lib/outreach/campaigns";
 import { campaignStats } from "@/lib/outreach/stats";
 import { inSendingHours, readSendState, sentLastDay } from "@/lib/outreach/send";
 import { missingForSending, readOutreachSettings } from "@/lib/outreach/settings";
@@ -156,6 +156,9 @@ export default async function Outreach({ searchParams }: { searchParams: Promise
                 <label className="check"><input type="checkbox" name="statuses" value="contacted" /> Oslovený, bez odpovede</label>
               </div>
             </fieldset>
+            <label className="check">
+              <input type="checkbox" name="sme" defaultChecked /> Len malé a stredné firmy (vynechať leady s viac ako {SME_MAX_EMPLOYEES} zamestnancami; firmy bez údaja o veľkosti ostanú)
+            </label>
             <div className="row3">
               <label className="afield"><span>Najviac firiem</span><input name="max" type="number" min={1} max={MAX_LEADS} defaultValue={20} /></label>
               <label className="afield">

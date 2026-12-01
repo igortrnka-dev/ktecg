@@ -5,6 +5,7 @@ import { plural } from "@/lib/plural";
 import { getCompanyProfile } from "./client";
 import { AiStepError, aiErrorText } from "./errors";
 import { extract, webResearch, type Usage } from "./research";
+import { SME_FOCUS, SME_SCORING } from "./target";
 import { Contact as ContactSchema, Enrichment, Outreach, Qualification, Signal as SignalSchema } from "./schemas";
 
 type Contact = z.infer<typeof ContactSchema>;
@@ -19,7 +20,11 @@ ${profile}
 
 Be factual and concise. Never invent people, e-mails or phone numbers.
 About KTechnology, use only the facts in the profile above; never invent certifications, figures, prices, countries or references.
-In German texts, avoid construction-site wording (Baustelle, Bau-).`;
+In German texts, avoid construction-site wording (Baustelle, Bau-).
+
+${SME_FOCUS}
+
+${SME_SCORING}`;
 
 async function logEvent(leadId: string, type: string, body: string) {
   await db().from("lead_events").insert({ lead_id: leadId, type, body });
@@ -148,7 +153,7 @@ in ${lead.outreach_language || "the main business language of the company's coun
     maxSearches: 8,
     usage,
     prompt: `Research ${lead.company_name} (${lead.website || lead.domain || "website unknown"}, ${lead.country || "country unknown"}).
-Find: what they do and their size; current job ads for skilled trades; expansions, new plants or lines, project wins,
+Find: what they do and their size (number of employees, independent or part of a group); current job ads for skilled trades; expansions, new plants or lines, project wins,
 outages or shutdowns in the last 6 months; and public decision makers for hiring, operations or procurement
 with role and public contact details. Cite source URLs.`,
   });
