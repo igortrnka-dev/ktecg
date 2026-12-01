@@ -38,6 +38,13 @@ export type FullMessage = {
   text: string;
   html: string | null;
   attachments: Attachment[];
+  /** For replies: the Message-ID and thread, and the bare addresses. */
+  messageId: string | null;
+  references: string[];
+  fromAddresses: string[];
+  toAddresses: string[];
+  ccAddresses: string[];
+  replyToAddresses: string[];
 };
 
 const SPECIAL_LABEL: Record<string, string> = {
@@ -51,6 +58,23 @@ const SPECIAL_LABEL: Record<string, string> = {
 const SPECIAL_ORDER = ["\\Inbox", "\\Drafts", "\\Sent", "\\Archive", "\\Junk", "\\Trash"];
 
 export class BrowseError extends Error {}
+
+const ENTITIES: Record<string, string> = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+
+/** Rough plain text of an HTML-only e-mail, for quoting it in a reply or forward. */
+export function htmlToText(html: string): string {
+  return html
+    .replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|h[1-6]|li|tr|table|blockquote)>/gi, "\n")
+    .replace(/<li[^>]*>/gi, "• ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e: string) =>
+      e[0] === "#" ? String.fromCodePoint(parseInt(e.slice(e[1] === "x" || e[1] === "X" ? 2 : 1), e[1] === "x" || e[1] === "X" ? 16 : 10) || 32) : (ENTITIES[e.toLowerCase()] ?? m))
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
 
 /** Opens a connection, runs `fn` and always logs out; IMAP errors become a Slovak BrowseError. */
 async function withClient<T>(config: MailConfig, fn: (client: ImapFlow) => Promise<T>): Promise<T> {
@@ -180,6 +204,9 @@ export async function readMessage(config: MailConfig, folder: string, uid: numbe
     if (!raw) return null;
     const parsed = await simpleParser(raw);
     const addr = (v: unknown) => [v ?? []].flat().map((o) => (o as { text?: string }).text ?? "").filter(Boolean).join(", ");
+    const bare = (v: unknown) =>
+      [v ?? []].flat().flatMap((o) => ((o as { value?: { address?: string }[] }).value ?? []).map((a) => a.address?.trim().toLowerCase() ?? "")).filter(Boolean);
+    const refs = parsed.references ? [parsed.references].flat() : [];
     return {
       uid,
       subject: parsed.subject?.trim() || "",
@@ -188,10 +215,16 @@ export async function readMessage(config: MailConfig, folder: string, uid: numbe
       cc: addr(parsed.cc),
       replyTo: addr(parsed.replyTo),
       date: parsed.date ? parsed.date.toISOString() : null,
-      text: parsed.text ?? "",
+      text: parsed.text?.trim() ? parsed.text : typeof parsed.html === "string" ? htmlToText(parsed.html) : "",
       html: typeof parsed.html === "string" ? parsed.html : null,
       attachments: parsed.attachments
         .flatMap((a, index) => (a.related ? [] : [{ index, filename: a.filename || `príloha-${index + 1}`, contentType: a.contentType, size: a.size }])),
+      messageId: parsed.messageId ?? null,
+      references: refs,
+      fromAddresses: bare(parsed.from),
+      toAddresses: bare(parsed.to),
+      ccAddresses: bare(parsed.cc),
+      replyToAddresses: bare(parsed.replyTo),
     };
   });
 }
@@ -204,5 +237,29 @@ export async function readAttachment(config: MailConfig, folder: string, uid: nu
     const parsed = await simpleParser(raw);
     const a = parsed.attachments[index];
     return a ? { filename: a.filename || `priloha-${index + 1}`, contentType: a.contentType || "application/octet-stream", content: a.content } : null;
+  });
+}
+
+/** Every real attachment of a message (not inline images), for forwarding. */
+export async function readAllAttachments(config: MailConfig, folder: string, uid: number) {
+  return withClient(config, async (client) => {
+    const raw = await source(client, folder, uid);
+    if (!raw) return [];
+    const parsed = await simpleParser(raw);
+    return parsed.attachments
+      .filter((a) => !a.related)
+      .map((a, i) => ({ filename: a.filename || `priloha-${i + 1}`, contentType: a.contentType || "application/octet-stream", content: a.content }));
+  });
+}
+
+/** Marks the original as answered after a reply (the only change Schránka makes to existing mail). */
+export async function markAnswered(config: MailConfig, folder: string, uid: number) {
+  await withClient(config, async (client) => {
+    const lock = await client.getMailboxLock(folder);
+    try {
+      await client.messageFlagsAdd(String(uid), ["\\Answered"], { uid: true });
+    } finally {
+      lock.release();
+    }
   });
 }

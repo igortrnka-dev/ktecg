@@ -11,6 +11,10 @@ export type OutreachSettings = {
   enabled: boolean;
   /** The name in "From" and under the e-mail, e.g. "Igor Trnka". */
   sender_name: string;
+  /** The signature under the name: job title, phone and one free line (e.g. a slogan or LinkedIn). */
+  sender_title: string;
+  phone: string;
+  signature_extra: string;
   /** The legal footer: who sends the e-mail. */
   company_name: string;
   address: string;
@@ -27,6 +31,9 @@ export type OutreachSettings = {
 export const DEFAULT_SETTINGS: OutreachSettings = {
   enabled: false,
   sender_name: "",
+  sender_title: "",
+  phone: "",
+  signature_extra: "",
   company_name: "KTechnology s.r.o.",
   address: "",
   reg_no: "",
@@ -51,6 +58,9 @@ export function normalizeSettings(v: Partial<OutreachSettings> | null | undefine
   return {
     enabled: Boolean(s.enabled),
     sender_name: String(s.sender_name ?? "").trim().slice(0, 100),
+    sender_title: String(s.sender_title ?? "").trim().slice(0, 100),
+    phone: String(s.phone ?? "").trim().slice(0, 50),
+    signature_extra: String(s.signature_extra ?? "").replace(/\s+/g, " ").trim().slice(0, 200),
     company_name: String(s.company_name ?? "").trim().slice(0, 150),
     address: String(s.address ?? "").trim().slice(0, 300),
     reg_no: String(s.reg_no ?? "").trim().slice(0, 100),

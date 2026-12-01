@@ -9,6 +9,7 @@ import { simulateAi, simulateMail } from "@/lib/demo/mode";
 import { mailConfigured } from "@/lib/mail/config";
 import { normAddress } from "@/lib/mail/parse";
 import { createOutreachCampaign, MAX_LEADS, PICKABLE_STATUSES, rewriteLead, startWriting, writeCampaign } from "@/lib/outreach/campaigns";
+import { parseLogo, writeLogo } from "@/lib/outreach/logo";
 import { optOut } from "@/lib/outreach/optout";
 import { sendDue, sendTest } from "@/lib/outreach/send";
 import { missingForSending, normalizeSettings, readOutreachSettings, writeOutreachSettings } from "@/lib/outreach/settings";
@@ -42,6 +43,8 @@ export async function createOutreach(form: FormData) {
     tiers: form.getAll("tiers").map(String).filter((t) => ["A", "B", "C"].includes(t)),
     statuses: statuses.length ? statuses : ["new", "qualified"],
     max: int(form.get("max"), 1, MAX_LEADS, 20),
+    sme: form.get("sme") === "on",
+    personal: form.get("personal") === "on",
     instructions: String(form.get("instructions") ?? "").trim().slice(0, 2000),
     follow_ups: int(form.get("follow_ups"), 0, 3, 2),
     follow_up_days: int(form.get("follow_up_days"), 2, 21, 4),
@@ -56,10 +59,22 @@ export async function createOutreach(form: FormData) {
 
 export async function saveOutreachSettings(form: FormData) {
   await requireAdmin();
+  // The logo first: a bad file stops the save, so nothing the person typed is half-applied.
+  const file = form.get("logo_file");
+  if (file instanceof File && file.size > 0) {
+    const logo = parseLogo(Buffer.from(await file.arrayBuffer()));
+    if (typeof logo === "string") redirect(`/admin/outreach?error=${encodeURIComponent(logo)}#nastavenie`);
+    await writeLogo(logo);
+  } else if (form.get("logo_remove") === "on") {
+    await writeLogo(null);
+  }
   await writeOutreachSettings(
     normalizeSettings({
       enabled: form.get("enabled") === "on",
       sender_name: String(form.get("sender_name") ?? ""),
+      sender_title: String(form.get("sender_title") ?? ""),
+      phone: String(form.get("phone") ?? ""),
+      signature_extra: String(form.get("signature_extra") ?? ""),
       company_name: String(form.get("company_name") ?? ""),
       address: String(form.get("address") ?? ""),
       reg_no: String(form.get("reg_no") ?? ""),
@@ -70,7 +85,7 @@ export async function saveOutreachSettings(form: FormData) {
     }),
   );
   revalidatePath("/admin/outreach", "layout");
-  redirect("/admin/outreach?saved=1");
+  redirect("/admin/outreach?saved=1#nastavenie");
 }
 
 /** "Schváliť a spustiť": the reviewed drafts become queued; the first e-mails are due now, follow-ups after them. */
@@ -140,7 +155,7 @@ export async function saveLeadDrafts(form: FormData) {
   for (const row of rows ?? []) {
     const subject = form.get(`subject_${row.id}`);
     const body = form.get(`body_${row.id}`);
-    const patch: Record<string, string> = { to_email: to };
+    const patch: Record<string, string | null> = { to_email: to, to_name: String(form.get("to_name") ?? "").trim().slice(0, 150) || null };
     if (subject !== null) patch.subject = String(subject).trim().slice(0, 300);
     if (body !== null) patch.body = String(body).replace(/\r\n?/g, "\n").trim().slice(0, 10_000);
     check(await db().from("outreach_messages").update(patch).eq("id", row.id).in("status", ["draft", "queued"]));

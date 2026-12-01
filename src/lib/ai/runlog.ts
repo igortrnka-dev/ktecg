@@ -14,9 +14,14 @@ export const runLog = {
   interrupted: "Beh sa prerušil (napr. reštart servera). Spustite hľadanie znova.",
 };
 
+/** Start of a search line in the market analysis log. */
+export const SEARCH_MARK = "Vyhľadávanie";
+
 /** Slovak texts of the market analysis log, shared by the real analysis, the demo and the seed. */
 export const marketLog = {
   researching: (title: string) => `Skúmam trh: ${title}`,
+  /** One line per web search while the research runs; the page counts these lines for its progress bar. */
+  searching: (n: number, query: string) => `${SEARCH_MARK} ${n}: ${query || "…"}`,
   researched: (searches: number) =>
     `Prieskum na webe hotový (${searches} ${plural(searches, "vyhľadávanie", "vyhľadávania", "vyhľadávaní")}). Píšem analýzu…`,
   saved: (companies: number, sources: number) =>

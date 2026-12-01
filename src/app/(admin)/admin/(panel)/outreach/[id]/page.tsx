@@ -9,8 +9,9 @@ import AutoRefresh from "@/components/admin/AutoRefresh";
 import PageNotice from "@/components/admin/PageNotice";
 import { marketTitle } from "@/lib/market";
 import { plural } from "@/lib/plural";
-import { closeStaleCampaigns, type OutreachCampaign, type OutreachMessage } from "@/lib/outreach/campaigns";
-import { legalFooter, signature, unsubscribeUrl } from "@/lib/outreach/footer";
+import { closeStaleCampaigns, isGenericEmail, type OutreachCampaign, type OutreachMessage } from "@/lib/outreach/campaigns";
+import { legalFooterHtml, signatureHtml, unsubscribeUrl } from "@/lib/outreach/footer";
+import { logoDataUrl, readLogo, shownSize } from "@/lib/outreach/logo";
 import { readOutreachSettings } from "@/lib/outreach/settings";
 import { campaignStats } from "@/lib/outreach/stats";
 import { MessageStatus, OutreachStatus } from "../ui";
@@ -39,6 +40,7 @@ export default async function OutreachCampaignPage({ params, searchParams }: { p
       ? db().from("market_reports").select("id, country, roles").eq("id", campaign.market_report_id).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
+  const logo = await readLogo().catch(() => null);
   const messages = (rows ?? []) as Row[];
   const byLead = new Map<string, Row[]>();
   for (const m of messages) byLead.set(m.lead_id, [...(byLead.get(m.lead_id) ?? []), m]);
@@ -110,7 +112,8 @@ export default async function OutreachCampaignPage({ params, searchParams }: { p
           {campaign.instructions && <p className="small"><strong>Pokyny pre Claude:</strong> {campaign.instructions}</p>}
           <details className="more">
             <summary>Takto končí každý e-mail (podpis a pätička)</summary>
-            <pre className="log">{`${signature(settings) || "(meno odosielateľa ešte nie je nastavené)"}\n\n${legalFooter(settings, sample?.language, unsubscribeSample ?? "(odkaz na odhlásenie – chýba NEXT_PUBLIC_SITE_URL)")}`}</pre>
+            <div className="sigpreview" dangerouslySetInnerHTML={{ __html: settings.sender_name ? signatureHtml(settings, logo ? { src: logoDataUrl(logo), ...shownSize(logo) } : null) + legalFooterHtml(settings, sample?.language, unsubscribeSample) : "<p>(meno odosielateľa ešte nie je nastavené)</p>" }} />
+            <p className="muted small">Podpis, logo a údaje firmy zmeníte v <Link href="/admin/outreach#nastavenie">Nastavení odosielania</Link>. Príjemca dostane aj textovú verziu bez loga.</p>
           </details>
           {campaign.log && (
             <details className="more">
@@ -160,7 +163,14 @@ export default async function OutreachCampaignPage({ params, searchParams }: { p
               <form action={saveLeadDrafts} className="card__body stack">
                 <input type="hidden" name="campaign_id" value={id} />
                 <input type="hidden" name="lead_id" value={leadId} />
-                <label className="afield"><span>Príjemca</span><input name="to_email" type="email" defaultValue={list[0].to_email ?? ""} required /></label>
+                <div className="grid2">
+                  <label className="afield"><span>E-mail príjemcu</span><input name="to_email" type="email" defaultValue={list[0].to_email ?? ""} required /></label>
+                  <label className="afield"><span>Meno kontaktnej osoby</span><input name="to_name" defaultValue={list[0].to_name ?? ""} maxLength={150} placeholder="napr. Ing. Jana Nováková" /></label>
+                </div>
+                <p className="muted small">Ak zmeníte osobu, upravte aj oslovenie v texte, alebo dajte nižšie „Napísať znova s Claude“.</p>
+                {isGenericEmail(list[0].to_email ?? "") && (
+                  <p className="muted small">Toto je všeobecná adresa firmy (napr. info@). Ak poznáte e-mail konkrétnej osoby, zadajte ho sem, alebo v Leadoch spustite „Preskúmať znova s Claude“.</p>
+                )}
                 {list.map((m) =>
                   EDITABLE.includes(m.status) ? (
                     <div key={m.id} className="stack" style={{ gap: 8 }}>

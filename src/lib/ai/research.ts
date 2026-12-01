@@ -45,6 +45,8 @@ export async function webResearch(opts: {
   prompt: string;
   maxSearches: number;
   usage: Usage;
+  /** Called as each web search starts, with its query, so the caller can show progress. */
+  onSearch?: (query: string) => void;
   /** Agent Skills to load (see skills.ts); empty or missing = none. */
   skills?: Skills;
 }): Promise<string> {
@@ -62,6 +64,7 @@ async function webResearchOnce(opts: {
   prompt: string;
   maxSearches: number;
   usage: Usage;
+  onSearch?: (query: string) => void;
   skills?: Skills;
 }): Promise<string> {
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: opts.prompt }];
@@ -86,6 +89,15 @@ async function webResearchOnce(opts: {
       ],
       messages,
     });
+    if (opts.onSearch) {
+      const onSearch = opts.onSearch;
+      stream.on("contentBlock", (block) => {
+        if (block.type === "server_tool_use" && block.name === "web_search") {
+          const query = (block.input as { query?: unknown } | null)?.query;
+          onSearch(typeof query === "string" ? query : "");
+        }
+      });
+    }
     const message = await stream.finalMessage();
     containerId = message.container?.id ?? containerId;
     addUsage(opts.usage, message.usage);

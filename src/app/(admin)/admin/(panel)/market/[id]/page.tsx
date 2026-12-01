@@ -4,11 +4,13 @@ import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/supabase/admin";
 import { closeStaleReports } from "@/lib/ai/market";
 import { normalizeDomain } from "@/lib/ai/client";
-import { httpUrl, marketTitle, type MarketCompany, type MarketReportRow } from "@/lib/market";
+import { MARKET_SEARCHES, httpUrl, marketTitle, type MarketCompany, type MarketReportRow } from "@/lib/market";
 import { MarketStatus, Opportunity, fmtDate } from "@/components/admin/ui";
 import Icon from "@/components/admin/Icon";
 import SubmitButton from "@/components/admin/SubmitButton";
 import AutoRefresh from "@/components/admin/AutoRefresh";
+import RunProgress from "@/components/admin/RunProgress";
+import { SEARCH_MARK, marketLog } from "@/lib/ai/runlog";
 import { plural } from "@/lib/plural";
 import { addCompanyAsLead, createCampaignFromReport, deleteMarketReport } from "../../../actions";
 
@@ -116,9 +118,12 @@ export default async function MarketReportPage({ params }: { params: Promise<{ i
       {row.status === "running" && (
         <section className="card">
           <div className="card__body">
-            <p className="notice notice--busy" role="status">
-              Claude práve skúma trh na webe. Zvyčajne to trvá niekoľko minút, stránka sa obnovuje sama.
-            </p>
+            <RunProgress
+              startedAt={row.created_at}
+              searches={(row.log ?? "").split("\n").filter((l) => new RegExp(`(^|\\s)${SEARCH_MARK} \\d+:`).test(l)).length}
+              maxSearches={MARKET_SEARCHES}
+              writing={(row.log ?? "").includes(marketLog.researched(0).split(" (")[0])}
+            />
             {row.question && <p><span className="muted">Otázka:</span> {row.question}</p>}
             {row.log && <pre className="log log--tall">{row.log}</pre>}
           </div>

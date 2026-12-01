@@ -19,7 +19,7 @@ export const CAMPAIGN_STATUSES = ["generating", "review", "sending", "paused", "
 export type CampaignStatus = (typeof CAMPAIGN_STATUSES)[number];
 export type MessageStatus = "draft" | "queued" | "sending" | "sent" | "skipped" | "stopped" | "failed";
 
-export type CampaignFilters = { countries: string[]; tiers: string[]; statuses: string[]; max: number; lead_ids: string[] };
+export type CampaignFilters = { countries: string[]; tiers: string[]; statuses: string[]; max: number; sme?: boolean; personal?: boolean; lead_ids: string[] };
 
 export type OutreachCampaign = {
   id: string;
@@ -136,9 +136,25 @@ export async function optedOut(emails: string[]): Promise<Set<string>> {
   return new Set((data ?? []).map((r) => r.email as string));
 }
 
-/** The first contact with a public address that has not opted out. */
+/** Shared mailboxes (info@, office@, kontakt@…): they reach the company, not a person. */
+const GENERIC = /^(info|office|kontakt|contact|mail|post|hello|hallo|hej|sales|vertrieb|verkauf|service|support|admin|zentrale|reception|empfang|bewerbung|jobs|karriere|career|careers|hr|personal|team|firma|company|kancelaria|obchod|sekretariat|sekretariat|anfrage|anfragen|enquiries|inquiries|general|mailbox|noreply|no-reply)([.\-_]?[a-z]{0,3})?@/i;
+
+export function isGenericEmail(email?: string | null): boolean {
+  return GENERIC.test(normAddress(email));
+}
+
+/** Whether the contact is a named person with their own address (not a shared mailbox). */
+export function isPersonal(c: Contact): boolean {
+  return Boolean(c.name?.trim()) && normAddress(c.email).includes("@") && !isGenericEmail(c.email);
+}
+
+/**
+ * Who the campaign writes to: a named person with their own address first (the decision maker the research found),
+ * else a named contact on a shared address, else any address. Opted-out addresses are skipped.
+ */
 function recipient(lead: LeadRow, blocked: Set<string>): Contact | null {
-  return (lead.contacts ?? []).find((c) => normAddress(c.email).includes("@") && !blocked.has(normAddress(c.email))) ?? null;
+  const usable = (lead.contacts ?? []).filter((c) => normAddress(c.email).includes("@") && !blocked.has(normAddress(c.email)));
+  return usable.find(isPersonal) ?? usable.find((c) => c.name?.trim()) ?? usable[0] ?? null;
 }
 
 /** Leads held by an open campaign. */
@@ -152,10 +168,28 @@ async function leadsInOpenCampaigns(): Promise<Set<string>> {
   return new Set((data ?? []).map((r) => r.lead_id as string));
 }
 
-export type Selection = { leads: LeadRow[]; withoutEmail: number; busy: number };
+/** Above this many employees a company counts as too large for KTechnology (owner's SME focus). */
+export const SME_MAX_EMPLOYEES = 500;
+
+/**
+ * Whether the lead's company_size ("50-200", "ca. 1.200 Mitarbeiter", ">5000") says it is larger than an SME: its
+ * smallest number is above SME_MAX_EMPLOYEES. An unknown size is not too large.
+ */
+export function tooLarge(size?: string | null): boolean {
+  const numbers = (size ?? "")
+    .replace(/(\d)[.\s'’,](?=\d{3}\b)/g, "$1")
+    .match(/\d+/g)
+    ?.map(Number)
+    .filter((n) => n > 0);
+  if (!numbers?.length) return false;
+  const k = /\d\s*k\b/i.test(size ?? "") ? 1000 : 1;
+  return Math.min(...numbers) * k > SME_MAX_EMPLOYEES;
+}
+
+export type Selection = { leads: LeadRow[]; withoutEmail: number; busy: number; large: number; generic: number };
 
 /** The leads a new campaign with these filters would write to, best score first. */
-export async function selectLeads(f: Pick<CampaignFilters, "countries" | "tiers" | "statuses" | "max">): Promise<Selection> {
+export async function selectLeads(f: Pick<CampaignFilters, "countries" | "tiers" | "statuses" | "max" | "sme" | "personal">): Promise<Selection> {
   let query = db()
     .from("leads")
     .select("*")
@@ -166,15 +200,19 @@ export async function selectLeads(f: Pick<CampaignFilters, "countries" | "tiers"
   const { data, error } = await query;
   if (error) throw new Error(error.message);
   const countries = new Set(f.countries.map(countryKey));
-  const inCountry = ((data ?? []) as LeadRow[]).filter((l) => !countries.size || countries.has(countryKey(l.country)));
+  const matching = ((data ?? []) as LeadRow[]).filter((l) => !countries.size || countries.has(countryKey(l.country)));
+  const inCountry = f.sme === false ? matching : matching.filter((l) => !tooLarge(l.company_size));
   const held = await leadsInOpenCampaigns();
   const free = inCountry.filter((l) => !held.has(l.id));
   const blocked = await optedOut(free.flatMap((l) => (l.contacts ?? []).map((c) => c.email ?? "")));
-  const reachable = free.filter((l) => recipient(l, blocked));
+  const withEmail = free.filter((l) => recipient(l, blocked));
+  const reachable = f.personal ? withEmail.filter((l) => isPersonal(recipient(l, blocked)!)) : withEmail;
   return {
     leads: reachable.slice(0, Math.min(MAX_LEADS, Math.max(1, f.max))),
-    withoutEmail: free.length - reachable.length,
+    withoutEmail: free.length - withEmail.length,
+    generic: withEmail.length - reachable.length,
     busy: inCountry.length - free.length,
+    large: matching.length - inCountry.length,
   };
 }
 
@@ -186,19 +224,25 @@ export async function createOutreachCampaign(input: {
   tiers: string[];
   statuses: string[];
   max: number;
+  sme: boolean;
+  personal: boolean;
   instructions: string;
   follow_ups: number;
   follow_up_days: number;
 }): Promise<{ id: string } | { error: string }> {
   const selection = await selectLeads(input);
   if (!selection.leads.length) {
-    return { error: "Týmto podmienkam nezodpovedá žiadny lead s e-mailovou adresou kontaktu, ktorý nie je v inej otvorenej kampani." };
+    return {
+      error: `Týmto podmienkam nezodpovedá žiadny lead s e-mailovou adresou kontaktu, ktorý nie je v inej otvorenej kampani.${selection.generic ? ` ${selection.generic} ${plural(selection.generic, "lead má", "leady majú", "leadov má")} len všeobecnú adresu (info@…): doplňte im kontaktnú osobu tlačidlom „Preskúmať znova s Claude“ alebo ručne.` : ""}`,
+    };
   }
   const filters: CampaignFilters = {
     countries: input.countries,
     tiers: input.tiers,
     statuses: input.statuses,
     max: input.max,
+    sme: input.sme,
+    personal: input.personal,
     lead_ids: selection.leads.map((l) => l.id),
   };
   const { data, error } = await db()
@@ -210,7 +254,7 @@ export async function createOutreachCampaign(input: {
       instructions: input.instructions,
       follow_ups: input.follow_ups,
       follow_up_days: input.follow_up_days,
-      log: `${stamp()}  Vybraté leady: ${selection.leads.length}${selection.withoutEmail ? `, bez e-mailu kontaktu vynechané: ${selection.withoutEmail}` : ""}${selection.busy ? `, v inej otvorenej kampani: ${selection.busy}` : ""}.`,
+      log: `${stamp()}  Vybraté leady: ${selection.leads.length}${selection.withoutEmail ? `, bez e-mailu kontaktu vynechané: ${selection.withoutEmail}` : ""}${selection.busy ? `, v inej otvorenej kampani: ${selection.busy}` : ""}${selection.generic ? `, len so všeobecnou adresou (info@…) vynechané: ${selection.generic}` : ""}${selection.large ? `, veľké firmy (nad ${SME_MAX_EMPLOYEES} zamestnancov) vynechané: ${selection.large}` : ""}.`,
     })
     .select("id")
     .single();
@@ -265,7 +309,10 @@ Rules:
   guessing their gender; if unsure, use a neutral greeting.
 - Do not write the sender's name, a signature, contact details, a legal notice or an unsubscribe line: they are
   added automatically below the text. End with a closing greeting line only.
-- In German texts, avoid construction-site wording (Baustelle, Bau-).`;
+- In German texts, avoid construction-site wording (Baustelle, Bau-).
+- The readers are mostly owners, managing directors and plant or production managers of small and mid-sized
+  companies: write to them directly and practically (a flexible partner who takes the hiring burden off them, quick
+  start, one contact), not like a corporate procurement pitch.`;
 
 function marketContext(report: MarketReportRow | null, lead: LeadRow): string {
   const r = report?.report;
@@ -324,7 +371,8 @@ async function writeSequence(opts: {
    up". ${n > 1 ? "The last one closes politely and offers to stop writing." : ""}
 ${lead.outreach_subject || lead.outreach_body ? "\nThe lead already has a draft e-mail; reuse its good points, but follow the rules above.\n" : ""}
 ${campaign.instructions ? `The owner's instructions for this campaign: ${campaign.instructions}\n` : ""}${opts.extra ? `Extra instructions for this company: ${opts.extra}\n` : ""}
-<recipient>${JSON.stringify({ name: contact.name ?? "", role: contact.role ?? "" })}</recipient>
+<recipient>${JSON.stringify({ name: contact.name ?? "", role: contact.role ?? "", shared_mailbox: isGenericEmail(contact.email) })}</recipient>
+${isGenericEmail(contact.email) ? "The address is a shared company mailbox: address the e-mail to the person named in recipient if there is one (\"for the attention of\" style in the language), else to the right role (production or plant management), and ask to forward it to them.\n" : ""}
 <lead>${JSON.stringify({
       company: lead.company_name,
       website: lead.website ?? lead.domain,

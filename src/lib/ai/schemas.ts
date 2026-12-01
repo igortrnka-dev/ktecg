@@ -9,14 +9,14 @@ export const Signal = z.object({
 export const Contact = z.object({
   name: z.string(),
   role: z.string(),
-  email: z.string().describe("Only if published publicly, else empty string"),
+  email: z.string().describe("This person's own e-mail, only exactly as published publicly (never guessed from a name pattern); a shared mailbox like info@ only if published as theirs; else empty string"),
   phone: z.string().describe("Only if published publicly, else empty string"),
   linkedin: z.string().describe("Profile URL if found, else empty string"),
 });
 
 export const Qualification = z.object({
-  score: z.number().int().min(0).max(100).describe("Fit and timing for KTechnology staff leasing, 0-100"),
-  tier: z.enum(["A", "B", "C"]).describe("A = contact this week, B = nurture, C = weak fit"),
+  score: z.number().int().min(0).max(100).describe("Fit (incl. company size: SMEs high, corporations low) and timing for KTechnology staff leasing, 0-100"),
+  tier: z.enum(["A", "B", "C"]).describe("A = contact this week, B = nurture, C = weak fit or a large corporation"),
   qualification: z.string().describe("3-6 sentences: why they fit or not, what they likely need, risks"),
   recommended_roles: z.array(z.string()).describe("Trades/roles we should offer them"),
   outreach_language: z.string().describe("ISO 639-1 code of the language the outreach is written in"),
@@ -77,7 +77,7 @@ export const MarketReport = z.object({
         url: url(),
       }),
     )
-    .describe("Up to about 15 real companies with a concrete hiring or project signal, only from the notes"),
+    .describe("Up to about 15 real small or mid-sized companies with a concrete hiring or project signal, only from the notes"),
   competitors: z.array(z.object({ name: z.string(), website: z.string(), detail: z.string() })),
   wages: z.array(
     z.object({

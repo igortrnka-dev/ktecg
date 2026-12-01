@@ -183,7 +183,12 @@ export async function simulateMarketReport(id: string) {
   await db().from("market_reports").update({ log: log.join("\n") }).eq("id", id);
 
   void (async () => {
-    await wait(7000);
+    for (const [i, q] of ["Elektrikár Stellenangebote Industrie", "Fachkräftemangel Elektriker 2026", "Personaldienstleister Industrie"].entries()) {
+      await wait(2500);
+      log.push(marketLog.searching(i + 1, q));
+      await db().from("market_reports").update({ log: log.join("\n") }).eq("id", id);
+    }
+    await wait(5000);
     const report = sampleMarketReport(row.country, row.roles, row.industries);
     log.push(marketLog.researched(MARKET_SEARCHES), marketLog.saved(report.companies.length, report.sources.length));
     await db()
