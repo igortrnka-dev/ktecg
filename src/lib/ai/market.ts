@@ -68,10 +68,17 @@ export async function executeMarketReport(id: string) {
     const profile = await getCompanyProfile();
     const roles = row.roles.join(", ") || "the skilled trades in the profile above";
     await note(marketLog.researching(marketTitle(row)));
+    // Search lines are written one after another, so a slow write cannot overtake a later one.
+    let searches = 0;
+    let pending: Promise<unknown> = Promise.resolve();
     const findings = await webResearch({
       system: MARKET_SYSTEM(profile),
       maxSearches: MARKET_SEARCHES,
       usage,
+      onSearch: (query) => {
+        const line = marketLog.searching(++searches, query.slice(0, 160));
+        pending = pending.then(() => note(line)).catch(() => {});
+      },
       prompt: `Research the market in ${row.country} for leasing these skilled trades: ${roles}.
 Industries to focus on: ${row.industries.join(", ") || "every industry that needs these trades"}
 ${row.question ? `The owner's question or focus: ${row.question}\n` : ""}Today is ${new Date().toISOString().slice(0, 10)}; prefer sources from the last 12 months and note each source's date.
@@ -93,6 +100,7 @@ Cover:
 
 Write the findings as notes with the source URL after every fact.`,
     });
+    await pending;
     // Saved before extraction so the paid-for research survives a failed or interrupted step.
     await note(`${marketLog.researched(usage.web_searches)}\n\n${findings}\n`);
 
