@@ -50,11 +50,13 @@ Stack: Next.js 15 (App Router), Supabase (Postgres + Auth), Anthropic API (`clau
    Then in *Authentication → Sign In / Providers* turn off *Allow new users to sign up* (it is on by default)
    and leave *Confirm email* on, so nobody can create an account with the public anon key.
 2. **Env vars** – copy `.env.example` to `.env.local` and fill in the values.
-   For *Pošta* set `IMAP_HOST=imap.websupport.sk`, `IMAP_PORT=993`, `IMAP_USER=office@ktechnology.sk` and
-   `IMAP_PASSWORD` (the mailbox's password, as set in the Websupport admin). The sent folder is found on its own
-   (`\Sent`, then *Sent*, *INBOX.Sent*, *Sent Items*, *Odoslané*); set `IMAP_SENT_FOLDER` to its exact name only if
-   *Pošta* says it was not found.
-   Without these three values the rest of the admin works and *Pošta* explains what is missing.
+   The *Pošta* mailbox is set up in the admin (*Pošta → Nastavenie schránky*: server, port, user, password, optional
+   sent folder), with *Otestovať spojenie*; *Uložiť* tests first and stores only settings the mailbox accepts. It lives
+   in `settings.mail_account` with the password encrypted (AES-256-GCM, key from `MAIL_ENCRYPTION_KEY` if set, else
+   derived from `SUPABASE_SERVICE_ROLE_KEY`; rotating that key means entering the password again). The password is
+   never sent to the browser. No migration is needed. As a fallback while nothing is stored there, the env vars
+   `IMAP_HOST`, `IMAP_PORT`, `IMAP_USER`, `IMAP_PASSWORD` and `IMAP_SENT_FOLDER` still work. The sent folder is found
+   on its own (`\Sent`, then *Sent*, *INBOX.Sent*, *Sent Items*, *Odoslané*) unless one is given.
 3. `npm install && npm run dev` → http://localhost:3000 and http://localhost:3000/admin
 
 ## Deploy on Render
@@ -91,7 +93,7 @@ Render dashboard (`NEXT_PUBLIC_SITE_URL` is the public URL of the web service, s
   run, or *Prehľadať znova 90 dní*, goes back 90 days; e-mails already recorded are not stored or acted on twice.
   The sync runs every 15 minutes through the Render cron job (a separate paid service), in the background when
   *Pošta* or *Prehľad* is opened and the last run is older than 5 minutes, and with *Synchronizovať teraz*. Until
-  the IMAP variables are set, the cron job's call answers 503 and its runs fail.
+  a mailbox is set up, the cron job's call answers 503 and its runs fail.
 - *Zmazať lead* deletes the lead with its history, its recorded e-mails, every website inquiry linked to it or sent
   from one of its contacts' e-mail addresses (unless another lead owns it), and replaces the contacts' e-mails, full
   names, phone numbers and LinkedIn profiles with "[vymazané]" in all AI prospecting run logs and in other leads'

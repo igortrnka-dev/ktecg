@@ -4,10 +4,10 @@ export class MailStepError extends Error {}
 export class MailDbError extends Error {}
 
 export const MAIL_ERROR = {
-  auth: "Schránka odmietla prihlásenie. Skontrolujte IMAP_USER a IMAP_PASSWORD.",
-  host: "Server pošty sa nenašiel. Skontrolujte IMAP_HOST (pre Websupport imap.websupport.sk).",
-  network: "Nepodarilo sa spojiť so serverom pošty (sieť alebo časový limit). Skontrolujte IMAP_HOST, IMAP_PORT a pripojenie k sieti.",
-  tls: "Šifrované spojenie so serverom pošty zlyhalo (certifikát). Skontrolujte IMAP_HOST a IMAP_PORT (993).",
+  auth: "Schránka odmietla prihlásenie. Skontrolujte používateľa (celú e-mailovú adresu) a heslo v nastavení schránky.",
+  host: "Server pošty sa nenašiel. Skontrolujte server v nastavení schránky (pre Websupport imap.websupport.sk).",
+  network: "Nepodarilo sa spojiť so serverom pošty (sieť alebo časový limit). Skontrolujte server a port v nastavení schránky.",
+  tls: "Šifrované spojenie so serverom pošty zlyhalo (certifikát). Skontrolujte server a port (993) v nastavení schránky.",
   db: "E-maily sa nepodarilo uložiť do databázy. Skontrolujte, či bola spustená migrácia supabase/migrations/0004_mail.sql; podrobnosti sú v logu servera.",
   /** Pošta and the overview, when lead_emails cannot be read. */
   read: "E-maily sa nepodarilo načítať z databázy. Ak ešte nebola spustená migrácia supabase/migrations/0004_mail.sql, spustite ju v Supabase (SQL Editor).",

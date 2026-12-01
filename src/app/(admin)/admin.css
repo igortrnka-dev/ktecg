@@ -136,6 +136,11 @@ a.strong:hover {
   background: #f1f5ff;
   color: #1c3d99;
 }
+.notice--ok {
+  border-color: #a6dcbc;
+  background: #effaf3;
+  color: #13603a;
+}
 .notice--error {
   border-color: #f1b8b2;
   background: #fef3f2;
