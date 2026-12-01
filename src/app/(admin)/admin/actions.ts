@@ -19,7 +19,10 @@ import { simulateEnrich, simulateMarketReport, simulateOutreach, simulateRun } f
 import { createMarketReport, startMarketReport } from "@/lib/ai/market";
 import { marketLog } from "@/lib/ai/runlog";
 import { httpUrl, marketTitle, type MarketReportRow } from "@/lib/market";
-import { syncMail, type SyncResult } from "@/lib/mail/sync";
+import { syncMail, testMailbox, type SyncResult } from "@/lib/mail/sync";
+import { deleteMailAccount, defaultSmtpHost, saveMailAccount, storedPassword, DEFAULT_PORT, DEFAULT_SMTP_PORT, type MailConfig } from "@/lib/mail/config";
+import { testSmtp } from "@/lib/mail/smtp";
+import { isRunning, readMailState, writeMailState } from "@/lib/mail/state";
 import { simulateMailSync } from "@/lib/demo/mail";
 
 const list = (v: FormDataEntryValue | null) =>
@@ -392,4 +395,74 @@ export async function syncMailNow() {
 export async function rescanMail() {
   await requireAdmin();
   afterMailSync(simulateMail() ? await simulateMailSync() : await syncMail({ reset: true }));
+}
+
+export type MailFormState = { ok: boolean; message: string } | null;
+
+const HOST = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i;
+
+/** The mailbox from the form; an empty password means "keep the stored one". Returns a Slovak error instead. */
+async function mailFromForm(form: FormData): Promise<MailConfig | string> {
+  const host = String(form.get("host") ?? "").trim().toLowerCase();
+  const port = Number(String(form.get("port") ?? "").trim() || DEFAULT_PORT);
+  const user = String(form.get("user") ?? "").trim();
+  const typed = String(form.get("password") ?? "");
+  const sentFolder = String(form.get("sent_folder") ?? "").trim().slice(0, 200) || null;
+  const smtpHost = String(form.get("smtp_host") ?? "").trim().toLowerCase() || defaultSmtpHost(host);
+  const smtpPort = Number(String(form.get("smtp_port") ?? "").trim() || DEFAULT_SMTP_PORT);
+  if (!HOST.test(host) || host.length > 253) return "Zadajte adresu servera pošty, napr. imap.m1.websupport.sk.";
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return "Port musí byť číslo od 1 do 65535 (pre IMAP so šifrovaním 993).";
+  if (!HOST.test(smtpHost) || smtpHost.length > 253) return "Zadajte server odchádzajúcej pošty, napr. smtp.m1.websupport.sk.";
+  if (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535) return "Port SMTP musí byť číslo od 1 do 65535 (so šifrovaním 465).";
+  if (!user || user.length > 320) return "Zadajte používateľa, zvyčajne celú e-mailovú adresu.";
+  if (typed.length > 1000) return "Heslo je príliš dlhé.";
+  const password = typed || (await storedPassword());
+  if (!password) return "Zadajte heslo k schránke.";
+  return { host, port, user, password, sentFolder, smtpHost, smtpPort };
+}
+
+/** One sentence on the SMTP login, which only the e-mail campaigns need. */
+async function smtpNote(config: MailConfig): Promise<string> {
+  const smtp = await testSmtp(config);
+  return smtp.ok
+    ? ` Odosielanie (SMTP ${config.smtpHost}:${config.smtpPort}) funguje.`
+    : ` Odosielanie (SMTP) zatiaľ nefunguje, e-mailové kampane nepôjdu odoslať: ${smtp.error}`;
+}
+
+/** "Otestovať spojenie": tries the settings in the form without saving them. */
+export async function testMailAccount(_: MailFormState, form: FormData): Promise<MailFormState> {
+  await requireAdmin();
+  const config = await mailFromForm(form);
+  if (typeof config === "string") return { ok: false, message: config };
+  const result = await testMailbox(config);
+  if (!result.ok) return { ok: false, message: result.error };
+  return { ok: true, message: `Spojenie funguje. Prihlásenie prešlo, počet správ v Doručenej pošte: ${result.inbox}, odoslaná pošta je v priečinku „${result.sent}“.${await smtpNote(config)} Nastavenie zatiaľ nie je uložené.` };
+}
+
+/** "Uložiť": tests the settings and saves them (password encrypted) only when the mailbox accepts them. */
+export async function saveMailAccountForm(_: MailFormState, form: FormData): Promise<MailFormState> {
+  await requireAdmin();
+  const config = await mailFromForm(form);
+  if (typeof config === "string") return { ok: false, message: config };
+  const result = await testMailbox(config);
+  if (!result.ok) return { ok: false, message: `Neuložené: ${result.error}` };
+  const changed = await saveMailAccount(config);
+  const state = await readMailState();
+  if (!isRunning(state)) await writeMailState({ ...state, last_error: null, folders: changed ? {} : state.folders });
+  void syncMail();
+  revalidatePath("/admin", "layout");
+  return { ok: true, message: `Uložené a pripojené. Odoslaná pošta sa číta z priečinka „${result.sent}“; synchronizácia sa práve spustila.${await smtpNote(config)}` };
+}
+
+/** "Odstrániť zo správy": forgets the account stored in the admin; the IMAP_* env vars apply again if they are set. */
+export async function removeMailAccount() {
+  await requireAdmin();
+  await deleteMailAccount();
+  revalidatePath("/admin", "layout");
+  redirect("/admin/mail?removed=1");
+}
+
+/** The mailbox form's two buttons: "test" tries the settings, "save" tests and stores them. */
+export async function mailAccountAction(prev: MailFormState, form: FormData): Promise<MailFormState> {
+  return form.get("intent") === "save" ? saveMailAccountForm(prev, form) : testMailAccount(prev, form);
 }

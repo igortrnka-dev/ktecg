@@ -101,6 +101,11 @@ export default async function MarketReportPage({ params }: { params: Promise<{ i
               </SubmitButton>
             </form>
           )}
+          {report && (
+            <Link className="abtn" href={`/admin/outreach?report=${row.id}#nova`} title="Claude napíše leadom z tejto krajiny e-maily s využitím tejto analýzy; pred odoslaním ich schválite.">
+              <Icon name="mail" />E-mailová kampaň
+            </Link>
+          )}
           <form action={deleteMarketReport}>
             <input type="hidden" name="id" value={row.id} />
             <SubmitButton className="abtn abtn--ghost abtn--danger" pending="Mažem…" confirm={deleteConfirm}>

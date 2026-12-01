@@ -1,6 +1,5 @@
 import { db } from "../supabase/admin";
 import { companyDomain } from "../inquiries";
-import { ownDomain } from "./config";
 import { MailDbError } from "./errors";
 import { normAddress } from "./parse";
 
@@ -17,7 +16,7 @@ const PAGE = 1000;
  * address's company domain or a parent of it (mail.firma.de → firma.de). Free-mail addresses only match exactly, and
  * KTechnology's own addresses never match.
  */
-export async function leadMatcher(): Promise<LeadMatcher> {
+export async function leadMatcher(own: string | null): Promise<LeadMatcher> {
   const byEmail = new Map<string, Set<string>>();
   const byDomain = new Map<string, string>();
   for (let from = 0; ; from += PAGE) {
@@ -33,7 +32,6 @@ export async function leadMatcher(): Promise<LeadMatcher> {
     if ((data ?? []).length < PAGE) break;
   }
 
-  const own = ownDomain();
   const isOwn = (domain: string) => Boolean(own && (domain === own || domain.endsWith(`.${own}`)));
 
   return (addresses) => {

@@ -6,7 +6,8 @@ import Icon from "@/components/admin/Icon";
 import SubmitButton from "@/components/admin/SubmitButton";
 import AutoRefresh from "@/components/admin/AutoRefresh";
 import PageNotice from "@/components/admin/PageNotice";
-import { COMPANY_MAILBOX, mailConfigured, missingMailEnv, ownAddress } from "@/lib/mail/config";
+import { COMPANY_MAILBOX, mailSetup, ownAddress } from "@/lib/mail/config";
+import MailAccountForm from "@/components/admin/MailAccountForm";
 import { isRunning, readMailState } from "@/lib/mail/state";
 import { maybeSyncMail } from "@/lib/mail/sync";
 import { orNull, outreachStats, waitingLeads, type OutreachStats } from "@/lib/mail/stats";
@@ -14,9 +15,9 @@ import { MAIL_ERROR } from "@/lib/mail/errors";
 import { mailRoute, sender } from "@/lib/mail/text";
 import { simulateMail } from "@/lib/demo/mode";
 import { plural } from "@/lib/plural";
-import { rescanMail, syncMailNow } from "../../actions";
+import { removeMailAccount, rescanMail, syncMailNow } from "../../actions";
 
-type Search = { period?: string; filter?: string; synced?: string; busy?: string };
+type Search = { period?: string; filter?: string; synced?: string; busy?: string; removed?: string };
 
 type MailRow = {
   id: string; lead_id: string; direction: string; kind: string; from_email: string | null; from_name: string | null;
@@ -40,7 +41,8 @@ export default async function Mail({ searchParams }: { searchParams: Promise<Sea
   const days = sp.period === "90" ? 90 : 30;
   const filter: Filter = sp.filter && sp.filter in FILTERS ? (sp.filter as Filter) : "all";
   const demo = simulateMail();
-  const connected = demo || mailConfigured();
+  const setup = await mailSetup();
+  const connected = demo || Boolean(setup.config);
   const started = await maybeSyncMail();
   const state = await readMailState();
   const running = started || isRunning(state);
@@ -94,6 +96,8 @@ export default async function Mail({ searchParams }: { searchParams: Promise<Sea
 
       {sp.busy ? (
         <PageNotice param="busy">Synchronizácia práve beží. Výsledok sa tu ukáže o chvíľu.</PageNotice>
+      ) : sp.removed ? (
+        <PageNotice param="removed">Nastavenie schránky bolo odstránené.</PageNotice>
       ) : sp.synced !== undefined && Number.isFinite(synced) ? (
         <PageNotice param="synced">
           Synchronizácia hotová: {synced ? `${emails(synced)} k leadom` : "žiadne nové e-maily k leadom"}.
@@ -119,7 +123,9 @@ export default async function Mail({ searchParams }: { searchParams: Promise<Sea
               )}
               {state.last_error && !running && <p className="notice notice--error" role="alert">{state.last_error}</p>}
               <dl className="facts">
-                <dt>Adresa</dt><dd>{demo ? COMPANY_MAILBOX : ownAddress()}</dd>
+                <dt>Adresa</dt><dd>{demo ? COMPANY_MAILBOX : ownAddress(setup.config)}</dd>
+                {!demo && setup.config && <><dt>Server</dt><dd>{setup.config.host}:{setup.config.port}</dd></>}
+                {!demo && <><dt>Nastavenie</dt><dd>{setup.source === "admin" ? "uložené v administrácii" : "z premenných prostredia servera (IMAP_*)"}</dd></>}
                 <dt>Naposledy synchronizované</dt><dd>{state.last_ok_at ? fmtDate(state.last_ok_at) : "zatiaľ nie"}</dd>
                 {state.last_error && state.last_run_at && <><dt>Posledný pokus</dt><dd>{fmtDate(state.last_run_at)}</dd></>}
                 {state.stats && (
@@ -150,18 +156,40 @@ export default async function Mail({ searchParams }: { searchParams: Promise<Sea
           </>
         ) : (
           <div className="card__body">
-            <p>
-              Schránka ešte nie je pripojená (chýba {missingMailEnv().join(", ")}). Doplňte do súboru <code>.env.local</code> (na
-              Renderi do Environment webovej služby) tieto riadky, namiesto „…“ heslo k schránke, a reštartujte server:
-            </p>
-            <pre className="log">{`IMAP_HOST=imap.websupport.sk\nIMAP_PORT=993\nIMAP_USER=${COMPANY_MAILBOX}\nIMAP_PASSWORD=…`}</pre>
-            <p className="muted small">
-              To sú údaje Websupportu (IMAP so šifrovaním TLS). Priečinok odoslanej pošty sa nájde sám; ak nie, doplňte aj
-              riadok <code>IMAP_SENT_FOLDER=Sent</code> s názvom priečinka z webmailu. Heslo sa v administrácii nikde nezobrazuje.
-            </p>
+            <p>Schránka ešte nie je pripojená. Zadajte jej údaje nižšie v časti „Nastavenie schránky“, otestujte spojenie a uložte.</p>
           </div>
         )}
       </section>
+
+      {!demo && (
+        <section className="card" style={{ marginTop: 16 }} aria-labelledby="mail-setup">
+          <div className="card__head">
+            <div>
+              <h2 id="mail-setup">Nastavenie schránky</h2>
+              <p>
+                {setup.source === "admin"
+                  ? `Uložené v administrácii${setup.view.updatedAt ? ` ${fmtDate(setup.view.updatedAt)}` : ""}. Zmeny sa najprv otestujú, až potom uložia.`
+                  : setup.source === "env"
+                    ? "Teraz sa používajú údaje z nastavenia servera (IMAP_*). Keď ich tu uložíte, majú prednosť."
+                    : "Údaje k e-mailovej schránke firmy (pre Websupport imap.m1.websupport.sk, port 993)."}
+              </p>
+            </div>
+            {setup.source === "admin" && (
+              <form action={removeMailAccount}>
+                <SubmitButton pending="Odstraňujem…" confirm="Odstrániť uložené nastavenie schránky aj s heslom? Synchronizácia pošty sa zastaví, kým ho znova nezadáte.">
+                  <Icon name="trash" />Odstrániť
+                </SubmitButton>
+              </form>
+            )}
+          </div>
+          {setup.unreadable && (
+            <div className="card__body" style={{ paddingBottom: 0 }}>
+              <p className="notice notice--error" role="alert">Uložené heslo sa nedá prečítať (zmenil sa šifrovací kľúč servera). Zadajte heslo znova a uložte.</p>
+            </div>
+          )}
+          <MailAccountForm view={setup.view} />
+        </section>
+      )}
 
       <section className="card" style={{ marginTop: 16 }} aria-labelledby="mail-progress">
         <div className="card__head">
