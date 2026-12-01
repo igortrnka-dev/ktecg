@@ -25,6 +25,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           <NavLink href="/admin/outreach" icon="mail">E-mailové kampane</NavLink>
           <NavLink href="/admin/campaigns" icon="spark">AI vyhľadávanie</NavLink>
           <NavLink href="/admin/market" icon="globe">Analýzy trhu</NavLink>
+          <NavLink href="/admin/skills" icon="skill">Claude Skills</NavLink>
           <NavLink href="/admin/tasks" icon="tasks">Úlohy</NavLink>
           <NavLink href="/admin/mindmaps" icon="mindmap">Mindmapy</NavLink>
           <NavLink href="/admin/projects" icon="projects">Projekty na webe</NavLink>

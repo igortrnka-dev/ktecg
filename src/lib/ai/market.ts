@@ -5,6 +5,7 @@ import { AiStepError, aiErrorText } from "./errors";
 import { extract, webResearch, type Usage } from "./research";
 import { marketLog, runLog } from "./runlog";
 import { MarketReport } from "./schemas";
+import { skillsFor } from "./skills";
 
 const MARKET_SYSTEM = (profile: string) => `You are the market analyst for KTechnology s.r.o.
 
@@ -69,6 +70,7 @@ export async function executeMarketReport(id: string) {
     const roles = row.roles.join(", ") || "the skilled trades in the profile above";
     await note(marketLog.researching(marketTitle(row)));
     const findings = await webResearch({
+      skills: await skillsFor("market"),
       system: MARKET_SYSTEM(profile),
       maxSearches: MARKET_SEARCHES,
       usage,
@@ -97,6 +99,7 @@ Write the findings as notes with the source URL after every fact.`,
     await note(`${marketLog.researched(usage.web_searches)}\n\n${findings}\n`);
 
     const report = await extract({
+      skills: await skillsFor("market"),
       system: MARKET_SYSTEM(profile),
       schema: MarketReport,
       usage,

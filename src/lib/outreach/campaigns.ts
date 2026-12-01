@@ -7,6 +7,7 @@ import { simulateAi } from "../demo/mode";
 import { marketTitle, type MarketReportRow } from "../market";
 import { plural } from "../plural";
 import { normAddress } from "../mail/parse";
+import { skillsFor } from "@/lib/ai/skills";
 
 /*
  * E-mail campaigns: picking the leads, and Claude writing each lead's first e-mail and follow-ups from the lead's
@@ -308,6 +309,7 @@ async function writeSequence(opts: {
   const language = languageFor(lead);
   const n = campaign.follow_ups;
   const result = await extract({
+    skills: await skillsFor("outreach"),
     system: SYSTEM(opts.profile),
     schema: Sequence,
     usage: opts.usage,

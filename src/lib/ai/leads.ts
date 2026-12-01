@@ -6,6 +6,7 @@ import { getCompanyProfile } from "./client";
 import { AiStepError, aiErrorText } from "./errors";
 import { extract, webResearch, type Usage } from "./research";
 import { Contact as ContactSchema, Enrichment, Outreach, Qualification, Signal as SignalSchema } from "./schemas";
+import { skillsFor } from "./skills";
 
 type Contact = z.infer<typeof ContactSchema>;
 type Signal = z.infer<typeof SignalSchema>;
@@ -98,6 +99,7 @@ export async function qualifyInquiry(inquiryId: string, leadId: string) {
     const profile = await getCompanyProfile();
 
     const result = await extract({
+      skills: await skillsFor("leads"),
       system: SYSTEM(profile),
       schema: Qualification,
       usage: newUsage(),
@@ -144,6 +146,7 @@ export async function enrichLead(leadId: string) {
 in ${lead.outreach_language || "the main business language of the company's country"} that references a concrete signal`;
 
   const findings = await webResearch({
+    skills: await skillsFor("leads"),
     system: SYSTEM(profile),
     maxSearches: 8,
     usage,
@@ -154,6 +157,7 @@ with role and public contact details. Cite source URLs.`,
   });
 
   const result = await extract({
+    skills: await skillsFor("leads"),
     system: SYSTEM(profile),
     schema: Enrichment,
     usage,
@@ -237,6 +241,7 @@ Reference their concrete signal, offer the roles we recommend, and end with a si
     .join("");
 
   const result = await extract({
+    skills: await skillsFor("leads"),
     system: SYSTEM(profile),
     schema: Outreach,
     usage: newUsage(),

@@ -4,6 +4,7 @@ import { AiStepError, aiErrorText } from "./errors";
 import { extract, webResearch, type Usage } from "./research";
 import { runLog } from "./runlog";
 import { ProspectBatch } from "./schemas";
+import { skillsFor } from "./skills";
 
 export type Campaign = {
   id: string;
@@ -93,6 +94,7 @@ export async function executeRun(runId: string, campaignId: string) {
 
     await note(runLog.researching(campaign.name));
     const findings = await webResearch({
+      skills: await skillsFor("prospecting"),
       system: SALES_SYSTEM(profile),
       maxSearches: Math.min(25, campaign.leads_per_run * 2 + 5),
       usage,
@@ -118,6 +120,7 @@ large project wins, outages/shutdowns, labour-shortage statements), and publicly
       : `language code "${campaign.outreach_language}"`;
 
     const batch = await extract({
+      skills: await skillsFor("prospecting"),
       system: SALES_SYSTEM(profile),
       schema: ProspectBatch,
       usage,
