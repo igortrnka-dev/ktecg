@@ -2148,3 +2148,73 @@ fieldset.afield {
     height: 70vh;
   }
 }
+
+.webmail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.webmail__bar .abtn--primary {
+  margin-left: 0;
+}
+
+/* Schránka → Nová správa */
+.compose {
+  max-width: 960px;
+}
+.compose__form {
+  margin-bottom: 16px;
+}
+.compose__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.compose__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.compose__row > span {
+  flex: none;
+  width: 64px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.compose__row > input {
+  flex: 1;
+  min-width: 0;
+}
+.compose__body {
+  min-height: 320px;
+  font-family: inherit;
+  line-height: 1.55;
+}
+.compose__attach {
+  cursor: pointer;
+}
+.compose__remove {
+  border: 0;
+  background: none;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 0 0 4px;
+  cursor: pointer;
+  color: var(--muted);
+}
+.compose__signature summary {
+  padding: 14px 18px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.compose__signature .card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+.compose__signature textarea {
+  width: 100%;
+}
