@@ -881,7 +881,56 @@ export function seed(): Record<string, Row[]> {
     },
   ];
 
+  // Úlohy and Mindmapy: fictional people and plans.
+  const member = (name: string, email: string | null) => ({ id: randomUUID(), name, email, created_at: ago(20) });
+  const team_members: Row[] = [
+    member("Ján Kováč", "jan@ktechnology.example"),
+    member("Petra Hudecová", "petra@ktechnology.example"),
+    member("Marek Šimko", null),
+  ];
+  const [jan, petra, marek] = team_members.map((m) => m.id);
+  const task = (title: string, status: string, position: number, assignee_id: string | null, extra: Row = {}) => ({
+    id: randomUUID(), title, description: "", status, priority: "normal", assignee_id, due_date: null, position,
+    created_at: ago(5), updated_at: ago(1), done_at: status === "done" ? ago(1) : null, ...extra,
+  });
+  const tasks: Row[] = [
+    task("Zavolať Nordic Fabrication ohľadom zváračov na marec", "todo", 0, jan, { priority: "high", due_date: day(1), description: "Majú projekt v Trondheime, chcú 6 zváračov TIG na 3 mesiace." }),
+    task("Pripraviť cenovú ponuku pre Kalmar Hamnservice", "todo", 1, petra, { due_date: day(4) }),
+    task("Overiť platnosť certifikátov EN ISO 9606-1 u tímu B", "todo", 2, null, { priority: "low" }),
+    task("Preložiť referenciu Meyer Werft do nórčiny", "doing", 0, marek, { due_date: day(-1) }),
+    task("Follow-up e-mail po stretnutí s Pipetech", "doing", 1, jan, { due_date: day(0) }),
+    task("Zmluva o dočasnom pridelení – kontrola právnikom", "review", 0, petra, { priority: "high", due_date: day(2) }),
+    task("Aktualizovať fotky projektov na webe", "done", 0, marek),
+  ];
+  const n = (id: string, parent: string | null, text: string, x: number, y: number, color: string | null = null) => ({ id, parent, text, x, y, color });
+  const mindmaps: Row[] = [
+    {
+      id: randomUUID(),
+      title: "Obchodná stratégia 2027",
+      nodes: [
+        n("root", null, "Obchodná stratégia 2027", 0, 0),
+        n("a", "root", "Nové trhy", 250, -110),
+        n("a1", "a", "Nórsko – lodenice", 470, -164),
+        n("a2", "a", "Fínsko – energetika", 470, -110),
+        n("a3", "a", "Francúzsko – údržba", 470, -56),
+        n("b", "root", "Služby", 250, 80),
+        n("b1", "b", "Elektro a automatizácia", 470, 53),
+        n("b2", "b", "Zváranie a potrubia", 470, 107),
+        n("c", "root", "Marketing", -250, -54),
+        n("c1", "c", "Referencie na webe", -470, -81),
+        n("c2", "c", "LinkedIn kampaň", -470, -27),
+        n("d", "root", "Tím", -250, 54),
+        n("d1", "d", "Koordinátor pre Škandináviu", -470, 54),
+      ],
+      created_at: ago(6),
+      updated_at: ago(0, 3),
+    },
+  ];
+
   return {
+    team_members,
+    tasks,
+    mindmaps,
     campaigns,
     lead_runs,
     leads,
