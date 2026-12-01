@@ -22,7 +22,7 @@ export default function MailAccountForm({ view }: { view: MailAccountView }) {
         <div className="row3">
           <label className="afield" style={{ gridColumn: "span 2" }}>
             <span>Server (IMAP)</span>
-            <input {...bind("host")} required placeholder="imap.websupport.sk" spellCheck={false} autoCapitalize="off" />
+            <input {...bind("host")} required placeholder="imap.m1.websupport.sk" spellCheck={false} autoCapitalize="off" />
           </label>
           <label className="afield">
             <span>Port</span>
@@ -52,7 +52,7 @@ export default function MailAccountForm({ view }: { view: MailAccountView }) {
         <div className="row3" style={{ marginTop: 12 }}>
           <label className="afield" style={{ gridColumn: "span 2" }}>
             <span>Server odchádzajúcej pošty (SMTP, pre e-mailové kampane)</span>
-            <input {...bind("smtp_host")} placeholder="smtp.websupport.sk" spellCheck={false} autoCapitalize="off" />
+            <input {...bind("smtp_host")} placeholder="smtp.m1.websupport.sk" spellCheck={false} autoCapitalize="off" />
           </label>
           <label className="afield">
             <span>Port SMTP</span>

@@ -32,7 +32,7 @@ admin that uses Claude to find, qualify and draft outreach to sales leads.
     the lead's language, from the lead's research and the newest market analysis of its country (or one picked for the
     campaign). Nothing is sent until the owner has reviewed the drafts (edit, skip, rewrite, "Poslať test mne") and
     approved the campaign. Then the server sends from the company mailbox over SMTP (same login as IMAP,
-    smtp.websupport.sk:465 by default) Monday to Friday in the sending hours, within a daily limit across all
+    smtp.m1.websupport.sk:465 by default) Monday to Friday in the sending hours, within a daily limit across all
     campaigns, at most 3 e-mails per run with pauses; follow-ups go as replies in the same thread after N working
     days. Before each e-mail the mail is synced and the lead's remaining e-mails stop if the company replied, the
     address bounced or opted out, or the lead moved on (replied/meeting/won/lost/disqualified). Every e-mail ends with
