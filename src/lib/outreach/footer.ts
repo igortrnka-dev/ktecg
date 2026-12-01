@@ -118,8 +118,14 @@ export function verifyUnsubscribe(e: string | null, t: string | null): string | 
 }
 
 /** The signature block under the text Claude wrote. */
+/** The signature lines: name, job title, company, phone, website and the free line. */
+function signatureLines(s: OutreachSettings): { name: string; rest: string[] } {
+  return { name: s.sender_name, rest: [s.sender_title, s.company_name, s.phone, s.website, s.signature_extra].filter(Boolean) };
+}
+
 export function signature(s: OutreachSettings): string {
-  return [s.sender_name, s.company_name, s.website].filter(Boolean).join("\n");
+  const { name, rest } = signatureLines(s);
+  return [name, ...rest].filter(Boolean).join("\n");
 }
 
 /** The B2B notice and the sender's identity, below a separator. */
@@ -132,4 +138,56 @@ export function legalFooter(s: OutreachSettings, lang: string | null | undefined
 /** The full plain text of an e-mail as it goes out. */
 export function fullText(body: string, s: OutreachSettings, lang: string | null | undefined, unsubscribe: string | null): string {
   return `${body.trim()}\n\n${signature(s)}\n\n${legalFooter(s, lang, unsubscribe)}\n`;
+}
+
+/* The HTML version: the same text, plus the logo in the signature. Kept plain (no web fonts, no remote images). */
+
+const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Escaped text with links made clickable and line breaks kept. */
+function rich(text: string): string {
+  return esc(text)
+    .replace(/\bhttps?:\/\/[^\s<>"]+[^\s<>".,;:!?)]/g, (url) => `<a href="${url}" style="color:#1a56db">${url}</a>`)
+    .replace(/\n/g, "<br>");
+}
+
+const webHref = (w: string) => (/^https?:\/\//i.test(w) ? w : `https://${w}`);
+
+export type SignatureLogo = { src: string; width: number; height: number };
+
+/** The signature as HTML; `logo.src` is "cid:…" in an e-mail and a data URL in the admin preview. */
+export function signatureHtml(s: OutreachSettings, logo: SignatureLogo | null): string {
+  const { name, rest } = signatureLines(s);
+  const lines = [
+    name ? `<strong style="font-size:15px;color:#111">${esc(name)}</strong>` : "",
+    ...rest.map((line) =>
+      line === s.website
+        ? `<a href="${esc(webHref(line))}" style="color:#1a56db;text-decoration:none">${esc(line)}</a>`
+        : line === s.phone
+          ? `<a href="tel:${esc(line.replace(/[^+\d]/g, ""))}" style="color:#444;text-decoration:none">${esc(line)}</a>`
+          : esc(line),
+    ),
+  ].filter(Boolean);
+  const text = `<td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#444;vertical-align:middle">${lines.join("<br>")}</td>`;
+  if (!logo) return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${text}</tr></table>`;
+  const img = `<td style="vertical-align:middle;padding-right:14px;border-right:2px solid #e5e7eb"><img src="${esc(logo.src)}" width="${logo.width}" height="${logo.height}" alt="${esc(s.company_name || "logo")}" style="display:block;border:0;width:${logo.width}px;height:${logo.height}px"></td><td style="width:14px"></td>`;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${img}${text}</tr></table>`;
+}
+
+/** The small grey notice under the signature. */
+export function legalFooterHtml(s: OutreachSettings, lang: string | null | undefined, unsubscribe: string | null): string {
+  const t = T[footerLanguage(lang)];
+  const who = [s.company_name, s.address, s.reg_no].filter(Boolean).join(", ");
+  const link = unsubscribe ? `<br><a href="${esc(unsubscribe)}" style="color:#888">${esc(t.unsubscribe)}</a>` : "";
+  return `<p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.5;color:#888;margin:24px 0 0;border-top:1px solid #e5e7eb;padding-top:10px">${esc(t.notice)}${link}${who ? `<br>${esc(who)}` : ""}</p>`;
+}
+
+/** The full HTML of an e-mail as it goes out. */
+export function fullHtml(body: string, s: OutreachSettings, lang: string | null | undefined, unsubscribe: string | null, logo: SignatureLogo | null): string {
+  const paragraphs = body
+    .trim()
+    .split(/\n\s*\n/)
+    .map((p) => `<p style="margin:0 0 14px">${rich(p.trim())}</p>`)
+    .join("");
+  return `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:0"><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#222;max-width:640px">${paragraphs}<div style="margin-top:18px">${signatureHtml(s, logo)}</div>${legalFooterHtml(s, lang, unsubscribe)}</div></body></html>`;
 }

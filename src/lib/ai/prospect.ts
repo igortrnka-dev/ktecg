@@ -4,6 +4,7 @@ import { AiStepError, aiErrorText } from "./errors";
 import { extract, webResearch, type Usage } from "./research";
 import { runLog } from "./runlog";
 import { ProspectBatch } from "./schemas";
+import { SME_FOCUS, SME_SCORING } from "./target";
 
 export type Campaign = {
   id: string;
@@ -25,7 +26,11 @@ You find and qualify B2B prospects that are likely to lease skilled industrial s
 Only use facts you can support with a source; never invent companies, people, e-mails or phone numbers.
 About KTechnology itself, use only the facts in the profile above; never invent certifications, figures, prices,
 countries or references. In German texts, avoid construction-site wording (Baustelle, Bau-).
-Prefer companies with fresh (last 6 months) buying signals.`;
+Prefer companies with fresh (last 6 months) buying signals.
+
+${SME_FOCUS}
+
+${SME_SCORING}`;
 
 const STALE_RUN_MS = 60 * 60 * 1000;
 
@@ -105,10 +110,12 @@ ${campaign.notes ? `Extra instructions: ${campaign.notes}` : ""}
 
 Skip these domains, we already have them: ${known.slice(0, 400).join(", ") || "(none)"}
 
-For each company, report: name, website, country and city, industry, approximate size, what they do,
+Look for small and mid-sized companies (about 10-250 employees), not large corporations or their plants.
+For each company, report: name, website, country and city, industry, approximate number of employees, what they do,
 the concrete buying signals with source URLs (job ads for the roles above, expansions, new plants or lines,
 large project wins, outages/shutdowns, labour-shortage statements), and publicly listed decision makers
-(HR/recruiting, plant or project managers, procurement) with their role and any public contact details.`,
+(managing director/owner, HR/recruiting, plant or project managers, procurement) with their role and any public contact details,
+preferring each person's direct business e-mail as published (imprint/Impressum, team page, job ads); never guess an address.`,
     });
     // Saved before extraction so the paid-for research survives a failed or interrupted step.
     await note(`${runLog.researched(usage.web_searches)}\n\n${findings}\n`);

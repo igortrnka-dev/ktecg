@@ -9,7 +9,8 @@ import { sendMail } from "../mail/smtp";
 import { readMailState } from "../mail/state";
 import { syncMail } from "../mail/sync";
 import { optedOut, type OutreachCampaign, type OutreachMessage } from "./campaigns";
-import { fullText, unsubscribeUrl } from "./footer";
+import { fullHtml, fullText, unsubscribeUrl } from "./footer";
+import { readLogo, shownSize, type OutreachLogo } from "./logo";
 import { missingForSending, readOutreachSettings, type OutreachSettings } from "./settings";
 
 /*
@@ -155,10 +156,29 @@ async function threadIds(msg: OutreachMessage): Promise<string[]> {
   return (data ?? []).map((r) => r.message_id as string).filter(Boolean);
 }
 
+const LOGO_CID = "logo@ktechnology";
+
+/** The HTML version of an e-mail and its inline logo (none when no logo is uploaded). */
+async function htmlParts(body: string, settings: OutreachSettings, lang: string | null, unsubscribe: string | null) {
+  let logo: OutreachLogo | null = null;
+  try {
+    logo = await readLogo();
+  } catch (err) {
+    // Without the logo the e-mail still goes out, just without it.
+    console.error("Outreach logo read failed:", err);
+  }
+  const ext = logo?.mime === "image/jpeg" ? "jpg" : (logo?.mime.split("/")[1] ?? "png");
+  return {
+    html: fullHtml(body, settings, lang, unsubscribe, logo ? { src: `cid:${LOGO_CID}`, ...shownSize(logo) } : null),
+    inline: logo ? [{ cid: LOGO_CID, filename: `logo.${ext}`, contentType: logo.mime, content: Buffer.from(logo.data, "base64") }] : undefined,
+  };
+}
+
 async function sendOne(msg: OutreachMessage, campaign: OutreachCampaign, settings: OutreachSettings, config: MailConfig | null) {
   const from = config ? ownAddress(config) : "office@ktechnology.sk";
   const unsubscribe = unsubscribeUrl(msg.to_email!, msg.language);
   const text = fullText(msg.body, settings, msg.language, unsubscribe);
+  const html = config ? await htmlParts(msg.body, settings, msg.language, unsubscribe) : null;
   const messageId = `<${randomUUID()}@${from.split("@")[1] ?? "ktechnology.sk"}>`;
   const references = await threadIds(msg);
   const headers: Record<string, string> = {
@@ -173,6 +193,7 @@ async function sendOne(msg: OutreachMessage, campaign: OutreachCampaign, setting
       toName: msg.to_name,
       subject: msg.subject,
       text,
+      ...html,
       messageId,
       inReplyTo: references.at(-1) ?? null,
       references,
@@ -331,6 +352,7 @@ export async function sendTest(messageId: string): Promise<string> {
       to,
       subject: `[TEST] ${msg.subject}`,
       text: fullText(msg.body, settings, msg.language, unsubscribeUrl(msg.to_email ?? to, msg.language)),
+      ...(await htmlParts(msg.body, settings, msg.language, unsubscribeUrl(msg.to_email ?? to, msg.language))),
       messageId: `<test-${randomUUID()}@${to.split("@")[1]}>`,
       copyToSent: false,
     });

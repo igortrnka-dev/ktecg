@@ -30,7 +30,7 @@ Trades: welders (MIG/MAG, TIG, MMA; steel and stainless), pipe fitters, steel fi
 
 We handle recruiting, employment contracts, A1 forms and work permits, insurance, travel and accommodation, plus a project coordinator and fast replacement. The workers are employed by KTechnology and leased to the customer, who gets one contact and one invoice. We send a quote within one business day, and a crew is typically on site in about 14 days.
 
-Ideal customers: manufacturers, automotive suppliers, metalworking companies, energy and power plants (outages and shutdowns), shipyards and offshore, electrical and automation contractors, EPC and installation contractors, mid-size and larger, in the countries above, who struggle to hire skilled blue-collar staff.
+Ideal customers: manufacturers, automotive suppliers, metalworking companies, energy and power plants (outages and shutdowns), shipyards and offshore, electrical and automation contractors, EPC and installation contractors, small and mid-sized (about 10-250 employees, not large corporations), in the countries above, who struggle to hire skilled blue-collar staff.
 
 Strong buying signals: many open job ads for skilled trades, new plant/line/expansion announcements, large project wins or contracts, planned outages/shutdowns, labour-shortage statements, subcontracting tenders.`;
 
