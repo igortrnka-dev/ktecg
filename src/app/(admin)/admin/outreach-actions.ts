@@ -8,7 +8,7 @@ import { aiErrorText } from "@/lib/ai/errors";
 import { simulateAi, simulateMail } from "@/lib/demo/mode";
 import { mailConfigured } from "@/lib/mail/config";
 import { normAddress } from "@/lib/mail/parse";
-import { createOutreachCampaign, MAX_LEADS, PICKABLE_STATUSES, rewriteLead, startWriting, writeCampaign } from "@/lib/outreach/campaigns";
+import { continueWriting, createOutreachCampaign, MAX_LEADS, PICKABLE_STATUSES, rewriteLead, startWriting, writeCampaign } from "@/lib/outreach/campaigns";
 import { parseLogo, writeLogo } from "@/lib/outreach/logo";
 import { optOut } from "@/lib/outreach/optout";
 import { sendDue, sendTest } from "@/lib/outreach/send";
@@ -191,6 +191,15 @@ export async function toggleLead(form: FormData) {
   }
   revalidatePath(`/admin/outreach/${id}`);
   redirect(`${page(id)}#lead-${leadId}`);
+}
+
+/** "Dopísať zvyšné firmy": writes the chosen leads that have no e-mails yet (e.g. after a restart cut the writing off). */
+export async function continueOutreach(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id"));
+  const count = await continueWriting(id);
+  revalidatePath("/admin/outreach", "layout");
+  redirect(page(id, count ? undefined : "Všetky vybraté firmy už majú návrhy."));
 }
 
 /** "Napísať znova s Claude" for one lead. */

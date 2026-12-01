@@ -270,12 +270,13 @@ export async function closeStaleCampaigns() {
     .eq("status", "generating")
     .lt("created_at", new Date(Date.now() - STALE_MS).toISOString());
   for (const c of data ?? []) {
+    if (writing.has(c.id)) continue;
     const { count } = await db().from("outreach_messages").select("id", { count: "exact", head: true }).eq("campaign_id", c.id);
     await db()
       .from("outreach_campaigns")
       .update(
         count
-          ? { status: "review", log: `${c.log}\n${stamp()}  Písanie sa prerušilo (reštart servera). Hotové návrhy sú nižšie, ostatné dopíšte tlačidlom „Napísať znova“.` }
+          ? { status: "review", log: `${c.log}\n${stamp()}  Písanie sa prerušilo (reštart servera). Hotové návrhy sú nižšie, ostatné firmy dopíše tlačidlo „Dopísať zvyšné firmy“.` }
           : { status: "failed", error: "Písanie sa prerušilo (napr. reštart servera). Vytvorte kampaň znova.", finished_at: new Date().toISOString() },
       )
       .eq("id", c.id);
@@ -438,14 +439,62 @@ async function loadCampaign(id: string): Promise<OutreachCampaign> {
 }
 
 /** Runs the writing in the background, like startMarketReport. */
+/** Campaigns this server process is writing right now; one that is "generating" but not here was cut off by a restart. */
+const g = globalThis as unknown as { __ktOutreachWriting?: Set<string> };
+const writing = (g.__ktOutreachWriting ??= new Set<string>());
+
 export function startWriting(id: string) {
+  if (writing.has(id)) return;
   void writeCampaign(id).catch((err) => console.error("Outreach writing failed", id, err));
+}
+
+/** The chosen leads that have no e-mails in the campaign yet. */
+export async function unwrittenLeads(campaign: Pick<OutreachCampaign, "id" | "filters">): Promise<string[]> {
+  const ids = campaign.filters.lead_ids ?? [];
+  if (!ids.length) return [];
+  const { data, error } = await db().from("outreach_messages").select("lead_id").eq("campaign_id", campaign.id).limit(5000);
+  if (error) throw new Error(error.message);
+  const done = new Set((data ?? []).map((r) => r.lead_id as string));
+  return ids.filter((leadId) => !done.has(leadId));
+}
+
+/**
+ * Picks up writing that a server restart (e.g. a deploy) cut off: every campaign still "generating" that this process
+ * is not writing goes on with the leads that have no e-mails yet. Called when the server starts.
+ */
+export async function resumeWriting() {
+  const { data, error } = await db().from("outreach_campaigns").select("id").eq("status", "generating");
+  if (error) throw new Error(error.message);
+  for (const c of data ?? []) if (!writing.has(c.id)) startWriting(c.id);
+}
+
+/** "Dopísať zvyšné firmy": a campaign in review writes the chosen leads it is missing. */
+export async function continueWriting(id: string): Promise<number> {
+  const campaign = await loadCampaign(id);
+  if (campaign.status !== "review" && campaign.status !== "failed") return 0;
+  const missing = await unwrittenLeads(campaign);
+  if (!missing.length) return 0;
+  const { error } = await db().from("outreach_campaigns").update({ status: "generating", error: null, finished_at: null }).eq("id", id);
+  if (error) throw new Error(error.message);
+  if (simulateAi()) await writeCampaign(id);
+  else startWriting(id);
+  return missing.length;
 }
 
 /** Writes every chosen lead's e-mails, one lead at a time; a failed lead is logged and the rest go on. */
 export async function writeCampaign(id: string) {
-  const usage: Usage = { input_tokens: 0, output_tokens: 0, web_searches: 0 };
+  if (writing.has(id)) return;
+  writing.add(id);
+  try {
+    await writeCampaignNow(id);
+  } finally {
+    writing.delete(id);
+  }
+}
+
+async function writeCampaignNow(id: string) {
   let campaign = await loadCampaign(id);
+  const usage: Usage = { input_tokens: 0, output_tokens: 0, web_searches: 0, ...(campaign.usage ?? {}) };
   const log = campaign.log ? [campaign.log] : [];
   const note = async (line: string) => {
     log.push(`${stamp()}  ${line}`);
@@ -456,7 +505,11 @@ export async function writeCampaign(id: string) {
     const profile = simulate ? "" : await getCompanyProfile();
     const reports = await marketReports();
     const chosen = campaign.market_report_id ? reports.find((r) => r.id === campaign.market_report_id) ?? null : null;
-    const { data: leads, error } = await db().from("leads").select("*").in("id", campaign.filters.lead_ids ?? []);
+    // Only the leads without e-mails yet: after a restart or "Dopísať zvyšné firmy" the written ones stay as they are.
+    const todo = await unwrittenLeads(campaign);
+    const before = (campaign.filters.lead_ids ?? []).length - todo.length;
+    if (before) await note(`Pokračujem: ${before} ${plural(before, "firma už má", "firmy už majú", "firiem už má")} návrhy, zostáva ${todo.length}.`);
+    const { data: leads, error } = todo.length ? await db().from("leads").select("*").in("id", todo) : { data: [], error: null };
     if (error) throw new Error(error.message);
     const blocked = await optedOut((leads ?? []).flatMap((l: LeadRow) => (l.contacts ?? []).map((c) => c.email ?? "")));
     let written = 0;
@@ -478,10 +531,11 @@ export async function writeCampaign(id: string) {
         await note(`${lead.company_name}: nenapísané – ${aiErrorText(err)}`);
       }
     }
-    await note(`Hotovo: návrhy pre ${written} ${plural(written, "firmu", "firmy", "firiem")}. Skontrolujte ich a schváľte kampaň.`);
+    const total = written + before;
+    await note(`Hotovo: návrhy pre ${total} ${plural(total, "firmu", "firmy", "firiem")}. Skontrolujte ich a schváľte kampaň.`);
     await db()
       .from("outreach_campaigns")
-      .update(written ? { status: "review", usage } : { status: "failed", error: "Claude nenapísal ani jeden e-mail.", usage, finished_at: new Date().toISOString() })
+      .update(total ? { status: "review", usage } : { status: "failed", error: "Claude nenapísal ani jeden e-mail.", usage, finished_at: new Date().toISOString() })
       .eq("id", id);
   } catch (err) {
     console.error("Outreach writing failed", id, err);
