@@ -656,6 +656,21 @@ body {
   filter: none;
   animation: settle 2.2s var(--out) 0.35s both;
 }
+/* Looping clip over the photo; fades in once playing, keeps the photo's crop. */
+.hero__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 22% 40%;
+  opacity: 0;
+  transition: opacity 0.8s var(--ease);
+  pointer-events: none;
+}
+.hero__video.is-on {
+  opacity: 1;
+}
 /* Halftone dissolve into the paper at the bottom-left corner of the photo. */
 .hero__dots,
 .show__dots {
@@ -1814,6 +1829,9 @@ a.card:hover,
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .hero__video {
+    display: none;
+  }
   .hero__frame,
   .hero__frame img,
   .hero__media > .corners,

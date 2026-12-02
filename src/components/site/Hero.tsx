@@ -3,6 +3,7 @@ import type { Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { href } from "@/content/site";
 import Icon from "./Icon";
+import HeroVideo from "./HeroVideo";
 import Photo from "./Photo";
 import { Tag } from "./SectionHead";
 
@@ -60,6 +61,7 @@ export default function Hero({ t, locale }: { t: Dictionary; locale: Locale }) {
       <div className="hero__media">
         <div className="hero__frame">
           <Photo slug="hero" alt="" fallback={<HeroArt />} eager />
+          <HeroVideo />
           <span className="hero__dots" aria-hidden />
         </div>
         <Corners />
