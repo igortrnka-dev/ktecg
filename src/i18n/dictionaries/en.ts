@@ -2,9 +2,9 @@ import type { Dictionary } from "..";
 
 const en: Dictionary = {
   meta: {
-    title: "KTechnology – technical capacity and industrial projects in Europe and Scandinavia",
+    title: "Industrial Subcontractor – Welders, Pipefitters, Electricians | KTechnology",
     description:
-      "KTechnology s.r.o. provides industrial subcontracting services: electrical engineering and automation, welding and pipework, mechanical installation and maintenance, technical supervision and quality control for projects in Europe and Scandinavia.",
+      "Extra capacity for industrial projects: welding and piping, electrical and automation, mechanical installation and maintenance teams on subcontract in Europe and Scandinavia.",
   },
   nav: {
     home: "Home",
@@ -46,7 +46,7 @@ const en: Dictionary = {
     activitiesTitle: "Our areas of expertise",
     sectorsTitle: "Industries we serve",
     projectsTitle: "Relevant projects",
-    metaSuffix: "technical services | KTechnology",
+    metaSuffix: "industrial subcontractor | KTechnology",
     divisions: [
       {
         name: "Electrical engineering and automation",
@@ -250,34 +250,34 @@ const en: Dictionary = {
   pages: {
     services: {
       meta: {
-        title: "Services – technical services for industrial projects | KTechnology",
+        title: "Industrial Services: Electrical, Welding, Piping, Mechanical | KTechnology",
         description:
           "Four service divisions: electrical engineering and automation, welding and pipework, mechanical installation and maintenance, technical supervision and quality control.",
       },
     },
     sectors: {
       meta: {
-        title: "Industries – KTechnology",
+        title: "Industries: Energy, Chemicals, Pharma, Shipbuilding, Automotive | KTechnology",
         description:
           "Energy, chemicals and petrochemicals, pharmaceuticals, food and beverage, automotive, shipbuilding, data centres, industrial manufacturing and commercial buildings.",
       },
     },
     projects: {
       meta: {
-        title: "Projects and references – KTechnology",
+        title: "Industrial Project References in Europe | KTechnology",
         description: "Selected industrial projects KTechnology specialists have worked on in Europe and Scandinavia.",
       },
     },
     about: {
       meta: {
-        title: "About us – KTechnology",
+        title: "About KTechnology – Industrial Subcontractor from Slovakia",
         description:
           "A technically focused company connecting experienced specialists with industrial projects in Europe and Scandinavia.",
       },
     },
     contact: {
       meta: {
-        title: "Contact | KTechnology",
+        title: "Contact – Request Project Capacity | KTechnology",
         description: "Write to us whether you are looking for a subcontracting partner or for a job. Address and contacts of KTechnology s.r.o.",
       },
     },

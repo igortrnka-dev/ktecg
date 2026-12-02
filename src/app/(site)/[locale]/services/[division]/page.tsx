@@ -12,6 +12,7 @@ import Photo from "@/components/site/Photo";
 import { ProjectGrid } from "@/components/site/Projects";
 import SectionHead from "@/components/site/SectionHead";
 import SiteShell from "@/components/site/SiteShell";
+import { ServiceLd } from "@/components/site/StructuredData";
 
 type Params = Promise<{ locale: string; division: string }>;
 
@@ -54,6 +55,7 @@ export default async function DivisionPage({ params }: { params: Params }) {
       current="services"
       cta={{ title: t.cta.divisionTitle, body: t.cta.briefBody }}
     >
+      <ServiceLd t={t} locale={locale} slug={slug} index={i} />
       <div className={`dhero${photo ? "" : " dhero--text"}`}>
         <div className="dhero__copy">
           <Breadcrumbs

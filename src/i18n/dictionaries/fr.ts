@@ -2,9 +2,9 @@ import type { Dictionary } from "..";
 
 const fr: Dictionary = {
   meta: {
-    title: "KTechnology – capacités techniques et projets industriels en Europe et en Scandinavie",
+    title: "Sous-traitance industrielle – soudeurs, tuyauteurs, électriciens | KTechnology",
     description:
-      "KTechnology s.r.o. propose des services de sous-traitance industrielle\u00a0: électricité et automatisme, soudage et tuyauterie, montage mécanique et maintenance, supervision technique et contrôle qualité pour des projets en Europe et en Scandinavie.",
+      "Renfort pour vos projets industriels : soudure et tuyauterie, électricité et automatisme, montage mécanique et maintenance en sous-traitance, en Europe et en Scandinavie.",
   },
   nav: {
     home: "Accueil",
@@ -46,7 +46,7 @@ const fr: Dictionary = {
     activitiesTitle: "Nos domaines d’intervention",
     sectorsTitle: "Secteurs dans lesquels nous intervenons",
     projectsTitle: "Projets associés",
-    metaSuffix: "services techniques | KTechnology",
+    metaSuffix: "sous-traitance industrielle | KTechnology",
     divisions: [
       {
         name: "Électricité et automatisme",
@@ -250,34 +250,34 @@ const fr: Dictionary = {
   pages: {
     services: {
       meta: {
-        title: "Services – services techniques pour projets industriels | KTechnology",
+        title: "Services : électricité, soudure, tuyauterie, montage mécanique | KTechnology",
         description:
           "Quatre pôles de services\u00a0: électricité et automatisme, soudage et tuyauterie, montage mécanique et maintenance, supervision technique et contrôle qualité.",
       },
     },
     sectors: {
       meta: {
-        title: "Secteurs – KTechnology",
+        title: "Secteurs : énergie, chimie, pharmacie, naval, automobile | KTechnology",
         description:
           "Énergie, chimie et pétrochimie, industries pharmaceutique, agroalimentaire et automobile, construction navale, centres de données, industrie manufacturière et bâtiments tertiaires.",
       },
     },
     projects: {
       meta: {
-        title: "Projets et références – KTechnology",
+        title: "Références : projets industriels en Europe | KTechnology",
         description: "Une sélection de projets industriels sur lesquels ont travaillé les spécialistes de KTechnology en Europe et en Scandinavie.",
       },
     },
     about: {
       meta: {
-        title: "À propos – KTechnology",
+        title: "À propos de KTechnology – sous-traitant industriel slovaque",
         description:
           "Une entreprise à vocation technique qui met en relation des spécialistes expérimentés et des projets industriels en Europe et en Scandinavie.",
       },
     },
     contact: {
       meta: {
-        title: "Contact | KTechnology",
+        title: "Contact – demander du renfort pour votre projet | KTechnology",
         description: "Écrivez-nous si vous cherchez un sous-traitant ou un emploi. Adresse et contacts de KTechnology s.r.o.",
       },
     },

@@ -2,9 +2,9 @@ import type { Dictionary } from "..";
 
 const sv: Dictionary = {
   meta: {
-    title: "KTechnology – teknisk kapacitet och industriprojekt i Europa och Skandinavien",
+    title: "Underentreprenör inom industri – svetsare, rörmontörer, elektriker | KTechnology",
     description:
-      "KTechnology s.r.o. levererar underleverantörstjänster till industrin: el och automation, svetsning och rörmontage, mekanisk montering och underhåll, teknisk supervision och kvalitetskontroll för projekt i Europa och Skandinavien.",
+      "Extra kapacitet för industriprojekt: svetsning och rörmontage, el och automation, mekanisk montering och underhåll som underentreprenör i Sverige, Norden och Europa.",
   },
   nav: {
     home: "Hem",
@@ -46,7 +46,7 @@ const sv: Dictionary = {
     activitiesTitle: "Det här gör vi",
     sectorsTitle: "Branscher vi arbetar i",
     projectsTitle: "Relevanta projekt",
-    metaSuffix: "tekniska tjänster | KTechnology",
+    metaSuffix: "underentreprenör | KTechnology",
     divisions: [
       {
         name: "El och automation",
@@ -250,34 +250,34 @@ const sv: Dictionary = {
   pages: {
     services: {
       meta: {
-        title: "Tjänster – tekniska tjänster för industriprojekt | KTechnology",
+        title: "Tjänster: el och automation, svetsning, rörmontage, mekanisk montering | KTechnology",
         description:
           "Fyra tjänsteområden: el och automation, svetsning och rörmontage, mekanisk montering och underhåll, teknisk supervision och kvalitetskontroll.",
       },
     },
     sectors: {
       meta: {
-        title: "Branscher – KTechnology",
+        title: "Branscher: energi, kemi, läkemedel, varv, fordon | KTechnology",
         description:
           "Energi, kemisk och petrokemisk industri, läkemedel, livsmedel, fordonsindustri, varvsindustri, datacenter, tillverkningsindustri och kommersiella byggnader.",
       },
     },
     projects: {
       meta: {
-        title: "Projekt och referenser – KTechnology",
+        title: "Referenser: industriprojekt i Europa | KTechnology",
         description: "Ett urval av industriprojekt där KTechnologys specialister har arbetat i Europa och Skandinavien.",
       },
     },
     about: {
       meta: {
-        title: "Om oss – KTechnology",
+        title: "Om KTechnology – underentreprenör för industriprojekt",
         description:
           "Ett tekniskt inriktat företag som kopplar ihop erfarna specialister med industriprojekt i Europa och Skandinavien.",
       },
     },
     contact: {
       meta: {
-        title: "Kontakt | KTechnology",
+        title: "Kontakt – förfrågan om kapacitet till ert projekt | KTechnology",
         description: "Skriv till oss om du söker en underleverantör eller ett jobb. Adress och kontaktpersoner för KTechnology s.r.o.",
       },
     },

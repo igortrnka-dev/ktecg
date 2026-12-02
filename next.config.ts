@@ -21,6 +21,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // Photos in public/img change only with a deploy; a week in the browser keeps repeat visits and Core Web
+      // Vitals fast (they were served with max-age=0).
+      {
+        source: "/img/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
+      },
       {
         source: "/admin/:path*",
         headers: [
