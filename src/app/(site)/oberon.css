@@ -652,7 +652,8 @@ body {
   background: linear-gradient(180deg, rgba(32, 32, 32, 0) 60%, rgba(32, 32, 32, 0.35));
 }
 .hero__frame img {
-  object-position: 22% 40%;
+  /* worker stands right of centre in the photo: keep him and the jacket logo in view */
+  object-position: 75% 40%;
   filter: none;
   animation: settle 2.2s var(--out) 0.35s both;
 }

@@ -1775,14 +1775,14 @@ a.card:hover .card__media .photo {
   pointer-events: none;
   background: linear-gradient(180deg, rgba(10, 10, 11, 0) 40%, rgba(10, 10, 11, 0.55));
 }
-/* Hero photo (worker in a KTechnology jacket, standing left of centre): keep him and the logo on his back in view
+/* Hero photo (worker in a KTechnology jacket, standing right of centre): keep him and the logo on his back in view
    when the slot is narrower than the photo (desktop column, phones); the photo is already colour-graded, so no
    desaturation and only a light bottom fade into the page. */
 .hero__media > .photo::after {
   background: linear-gradient(180deg, rgba(10, 10, 11, 0) 55%, rgba(10, 10, 11, 0.55));
 }
 .hero__media > .photo img {
-  object-position: 22% 40%;
+  object-position: 75% 40%;
   filter: none;
 }
 .tile__media {
