@@ -1,44 +1,74 @@
 import type { Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
-import { EMAIL } from "./email";
+import { ADDRESS, COMPANY_IDS, OFFICE_EMAIL, PEOPLE, roleIn, telHref } from "@/content/contact";
 import Icon from "./Icon";
 import InquiryForm from "./InquiryForm";
 import Photo from "./Photo";
 
-const [mailbox, domain] = EMAIL.split("@");
+type Card = { name: string; role: string; phone?: string; email?: string };
 
-/** Inquiry form with the e-mail address and tips: the contact page, whose h1 is its title. */
+/** An e-mail address that may wrap after the @, never inside the domain. */
+function Address({ email }: { email: string }) {
+  const [mailbox, domain] = email.split("@");
+  return <>{mailbox}@<wbr />{domain}</>;
+}
+
+/** The contact page: "Contact us", the company address and contact cards on the left, a general form on the right. */
 export default function Contact({ t, locale }: { t: Dictionary; locale: Locale }) {
+  const c = t.contact;
+  const cards: Card[] = PEOPLE.length
+    ? PEOPLE.map((p) => ({ name: p.name, role: roleIn(p, locale), phone: p.phone, email: p.email }))
+    : [{ name: t.footer.company, role: c.office, email: OFFICE_EMAIL }];
+
   return (
     <section className="contact enter enter--rise" id="contact">
       <div className="contact__bg" aria-hidden>
         <Photo slug="contact" fallback={null} />
       </div>
       <div className="contact__info">
-        <span className="pill mono">{t.contact.label}</span>
-        <h1 className="contact__title">{t.contact.title}</h1>
-        <p className="contact__text">{t.contact.body}</p>
+        <span className="pill mono">{c.label}</span>
+        <h1 className="contact__title">{c.title}</h1>
 
-        <a href={`mailto:${EMAIL}`} className="contact__mail">
-          <span className="tile__icon tile__icon--accent"><Icon name="mail" /></span>
-          <span>
-            <span className="mono faint">{t.contact.emailLabel}</span>
-            {/* On narrow screens the address may wrap after the @, never inside the domain. */}
-            <span className="contact__addr">{mailbox}@<wbr />{domain}</span>
-          </span>
-        </a>
+        {ADDRESS && (
+          <address className="contact__place">
+            <span className="tile__icon tile__icon--accent"><Icon name="pin" /></span>
+            <span>
+              <span className="mono faint">{c.addressLabel}</span>
+              <span className="contact__lines">
+                <strong>{t.footer.company}</strong>
+                {ADDRESS.lines.map((line) => <span key={line}>{line}</span>)}
+                <span>{c.country}</span>
+                <span className="contact__ids mono faint">{COMPANY_IDS}</span>
+              </span>
+            </span>
+          </address>
+        )}
 
-        <div className="contact__tips">
-          <span className="mono faint">{t.contact.tipsTitle}</span>
-          <ul className="ticks">
-            {t.contact.tips.map((tip) => (
-              <li key={tip}><Icon name="check" size={16} />{tip}</li>
+        <div className="contact__people">
+          <span className="mono faint">{c.peopleLabel}</span>
+          <ul className="vcards">
+            {cards.map((p) => (
+              <li key={p.name} className="vcard">
+                <span className="vcard__avatar" aria-hidden><Icon name="user" /></span>
+                <div className="vcard__body">
+                  <strong className="vcard__name">{p.name}</strong>
+                  <span className="vcard__role">{p.role}</span>
+                  <dl className="vcard__links">
+                    {p.phone && (
+                      <div><dt>{c.phoneLabel}:</dt><dd><a href={telHref(p.phone)}>{p.phone}</a></dd></div>
+                    )}
+                    {p.email && (
+                      <div><dt>{c.mailLabel}:</dt><dd><a href={`mailto:${p.email}`}><Address email={p.email} /></a></dd></div>
+                    )}
+                  </dl>
+                </div>
+              </li>
             ))}
           </ul>
         </div>
       </div>
       <div className="contact__form">
-        <InquiryForm t={t.contact.form} locale={locale} />
+        <InquiryForm t={c.form} locale={locale} />
       </div>
     </section>
   );

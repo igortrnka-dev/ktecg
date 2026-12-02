@@ -1359,45 +1359,105 @@ a.card:hover .card__media .photo {
   line-height: 1.05;
   letter-spacing: -0.03em;
 }
-.contact__text {
-  font-size: 17px;
-  line-height: 1.6;
-  color: var(--muted);
-  max-width: 460px;
-}
-.contact__mail {
+.contact__place {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 14px;
-  max-width: 100%;
-  padding: 14px 18px 14px 14px;
-  border-radius: 16px;
-  background: var(--bg);
-  border: 1px solid var(--hair);
-  transition: border-color 0.2s var(--ease);
+  font-style: normal;
 }
-.contact__mail:hover {
-  border-color: var(--accent);
+.contact__place > span:last-child,
+.contact__people {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
 }
-.contact__mail > span:last-child {
+.contact__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.contact__ids {
+  margin-top: 6px;
+  font-size: 13px;
+}
+.contact__people {
+  gap: 18px;
+  width: 100%;
+}
+.contact .faint {
+  color: var(--muted);
+}
+/* contact cards: avatar, name, job title, then phone and mail as links */
+.vcards {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.vcard {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.vcard__avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.vcard__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.vcard__name {
+  font-weight: 600;
+  font-size: 17px;
+}
+.vcard__role {
+  color: var(--muted);
+  font-size: 15px;
+}
+.vcard__links {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  margin: 12px 0 0;
+  font-size: 15px;
+}
+.vcard__links > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.vcard__links dt {
+  font-weight: 600;
+}
+.vcard__links dd {
+  margin: 0;
   min-width: 0;
 }
-/* Contact.tsx allows a break only after the @ */
-.contact__addr {
-  font-size: 18px;
+.vcard__links a {
+  color: var(--accent-2);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.2s var(--ease);
 }
-.contact__tips {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin-top: 8px;
-  color: var(--muted);
-}
-.contact__tips .faint {
-  color: var(--muted);
+.vcard__links a:hover,
+.vcard__links a:focus-visible {
+  text-decoration-color: currentColor;
 }
 
 /* form: one column; six tracks from 560px. The fields use halves or the full width: a third is too narrow for the

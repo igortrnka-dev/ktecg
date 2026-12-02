@@ -66,7 +66,7 @@ function inquiryBlock(q: InquiryRow): string {
 Company: ${q.company}
 Contact: ${q.name} <${q.email}> ${q.phone ?? ""}
 Project country: ${q.country ?? "-"}
-Positions: ${q.positions ?? "-"}
+Subject / positions: ${q.positions ?? "-"}
 Duration: ${q.duration ?? "-"}
 Shift pattern: ${SHIFT_EN[q.shift_pattern as ShiftPattern] ?? "-"}${q.headcount ? `\nHeadcount: ${q.headcount}` : ""}
 Start: ${q.start_date ?? "-"}
