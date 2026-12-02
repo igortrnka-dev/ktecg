@@ -158,6 +158,8 @@ const sv: Dictionary = {
     galleryTitle: "Bilder från projektet",
     othersTitle: "Fler genomförda projekt",
     back: "Tillbaka till alla projekt",
+    prev: "Föregående projekt",
+    next: "Nästa projekt",
     /** Caption on the main photo while it is a stock photo, not one from the project. */
     illustrative: "Illustrationsbild",
     stats: {

@@ -95,6 +95,9 @@ export default function Footer({
         </nav>
         <a href="#top" className="mono faint">↑ {t.footer.top}</a>
       </div>
+      <p className="footer__mark" aria-hidden>
+        <span>K</span>Technology
+      </p>
     </footer>
   );
 }
