@@ -1034,6 +1034,9 @@ a.card:hover .card__media .photo {
   hyphens: auto;
   hyphenate-limit-chars: 12 5 5;
 }
+.photo picture {
+  display: contents;
+}
 .photo img {
   width: 100%;
   height: 100%;
@@ -1699,9 +1702,15 @@ a.card:hover .card__media .photo {
   pointer-events: none;
   background: linear-gradient(180deg, rgba(10, 10, 11, 0) 40%, rgba(10, 10, 11, 0.55));
 }
+/* Hero photo (worker in a KTechnology jacket, standing left of centre): keep him and the logo on his back in view
+   when the slot is narrower than the photo (desktop column, phones); the photo is already colour-graded, so no
+   desaturation and only a light bottom fade into the page. */
 .hero__media > .photo::after {
-  background: radial-gradient(80% 70% at 70% 20%, rgba(255, 77, 46, 0.12), transparent 60%),
-    linear-gradient(180deg, rgba(10, 10, 11, 0.1) 30%, rgba(10, 10, 11, 0.75));
+  background: linear-gradient(180deg, rgba(10, 10, 11, 0) 55%, rgba(10, 10, 11, 0.55));
+}
+.hero__media > .photo img {
+  object-position: 22% 40%;
+  filter: none;
 }
 .tile__media {
   position: relative;
