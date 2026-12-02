@@ -10,11 +10,16 @@ import { floodReached, ipLimited, readBody, senderLimited } from "./guard";
 
 const MAX_BODY = 20 * 1024;
 
+/**
+ * The general contact form: name, optional company, e-mail, phone, subject and message. The older project-request
+ * fields (country, positions, duration, shifts, start) are still accepted, so a page cached before the change works.
+ */
 const Inquiry = z.object({
-  company: z.string().trim().min(1).max(200),
+  company: z.string().trim().max(200).optional(),
   name: z.string().trim().min(1).max(200),
   email: z.email().max(200),
   phone: z.string().trim().max(60).optional(),
+  subject: z.string().trim().max(200).optional(),
   country: z.string().trim().max(100).optional(),
   positions: z.string().trim().max(500).optional(),
   headcount: z.coerce.number().int().min(1).max(10000).optional().catch(undefined), // no longer on the form
@@ -22,13 +27,14 @@ const Inquiry = z.object({
   shift_pattern: z.enum(SHIFT_PATTERNS).or(z.literal("")).optional(),
   start_date: z.iso.date().optional().catch(undefined),
   message: z.string().trim().max(5000).optional(),
+  form: z.literal("contact").optional(), // the general form, whose phone, subject and message are required
   locale: z.string().max(5).optional(),
   website: z.string().optional(), // honeypot
 });
 
 /** Top-level form fields that failed validation, for the form to mark; never the submitted values. */
 function invalidFields(error: z.ZodError): string[] {
-  const known = new Set(Object.keys(Inquiry.shape).filter((key) => key !== "website"));
+  const known = new Set(Object.keys(Inquiry.shape).filter((key) => key !== "website" && key !== "form"));
   return [...new Set(error.issues.map((issue) => String(issue.path[0] ?? "")))].filter((key) => known.has(key));
 }
 
@@ -62,17 +68,27 @@ export async function POST(request: Request) {
 
   const parsed = Inquiry.safeParse(parseJson(body));
   if (!parsed.success) return NextResponse.json({ error: "invalid", fields: invalidFields(parsed.error) }, { status: 400 });
-  const { website, ...data } = parsed.data;
+  const { website, form, subject, ...rest } = parsed.data;
+  if (form === "contact") {
+    const missing = (["phone", "subject", "message"] as const).filter((key) => !parsed.data[key]);
+    if (missing.length) return NextResponse.json({ error: "invalid", fields: missing }, { status: 400 });
+  }
   if (website) return NextResponse.json({ ok: true }); // bot
+  // No migration needed: the subject goes into `positions` (the admin's "Predmet" column), and a missing company
+  // is saved as "" (the column is not null). An inquiry without a company (e.g. a job seeker) makes no lead.
+  const data = { ...rest, company: rest.company ?? "", positions: subject || rest.positions };
   // Counted only for inquiries that would be saved, so typos and bots do not use up a sender's quota.
   if (senderLimited(data.email)) return tooMany();
 
   if (!supabaseConfigured() && !isDemo()) return NextResponse.json({ error: "not_configured" }, { status: 503 });
   const flood = floodReached();
 
-  const clean = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === "" ? null : v]));
+  const clean = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === "" && k !== "company" ? null : v]));
   const { data: row, error } = await db().from("inquiries").insert(clean).select("*").single<InquiryRow>();
   if (error || !row) return NextResponse.json({ error: "db" }, { status: 500 });
+
+  // Without a company there is no one to sell to: the message stays in "Dopyty z webu" only, without Claude.
+  if (!row.company) return NextResponse.json({ ok: true });
 
   // The inquiry is saved, so the visitor gets ok; an unlinked inquiry shows as "chyba" in the admin.
   let leadId: string;

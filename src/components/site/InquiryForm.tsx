@@ -8,9 +8,6 @@ import { EMAIL } from "./email";
 type FormText = Dictionary["contact"]["form"];
 type Span = "third" | "two-thirds" | "wide";
 
-/** The empty choice carries the "not sure yet" label and is saved as no answer. */
-const shifts = ["single", "double", "triple", "rotation"] as const;
-
 /**
  * zod's z.email() regex (the API's check), so the browser names a typo before sending. Every "-" in a class is
  * escaped because browsers compile `pattern` with the v flag, which rejects the unescaped form and drops the pattern.
@@ -96,23 +93,10 @@ export default function InquiryForm({ t, locale }: { t: FormText; locale: Locale
           }}
         >
           <p className="form__req mono" aria-hidden>{t.required}</p>
-          {/* The request comes first, then who is asking. maxLength values match the API's limits. */}
+          {/* One general form for companies and job seekers alike. maxLength values match the API's limits. */}
           <div className="form__grid">
-            <Field {...fieldProps("positions")} label={t.positions} maxLength={500} span="wide" />
-            <Field {...fieldProps("country")} label={t.country} maxLength={100} />
-            <Field {...fieldProps("duration")} label={t.duration} maxLength={100} />
-            <label className="field">
-              <span>{t.shift}</span>
-              <select {...fieldProps("shift_pattern")} defaultValue="">
-                <option value="">{t.shifts.unsure}</option>
-                {shifts.map((s) => (
-                  <option key={s} value={s}>{t.shifts[s]}</option>
-                ))}
-              </select>
-            </label>
-            <Field {...fieldProps("start_date")} label={t.start} type="date" />
-            <Field {...fieldProps("company")} label={t.company} autoComplete="organization" maxLength={200} required pattern={NOT_BLANK} />
             <Field {...fieldProps("name")} label={t.name} autoComplete="name" maxLength={200} required pattern={NOT_BLANK} />
+            <Field {...fieldProps("company")} label={t.company} autoComplete="organization" maxLength={200} />
             <Field
               {...fieldProps("email")}
               label={t.email}
@@ -123,21 +107,27 @@ export default function InquiryForm({ t, locale }: { t: FormText; locale: Locale
               pattern={EMAIL_PATTERN}
               title={t.emailHint}
             />
-            <Field {...fieldProps("phone")} label={t.phone} type="tel" autoComplete="tel" maxLength={60} />
+            <Field {...fieldProps("phone")} label={t.phone} type="tel" autoComplete="tel" maxLength={60} required pattern={NOT_BLANK} />
+            <Field {...fieldProps("subject")} label={t.subject} maxLength={200} span="wide" required pattern={NOT_BLANK} />
             {/* The counter sits outside the label so it stays out of the field's name. It shows the limit before a
                 long paste is cut and is read as the description, not announced per keystroke. */}
             <div className="field field--wide">
-              <label htmlFor={MESSAGE_ID}>{t.message}</label>
+              <label htmlFor={MESSAGE_ID}>
+                {t.message}
+                <span className="field__req" aria-hidden> *</span>
+              </label>
               <textarea
                 {...fieldProps("message", COUNT_ID)}
                 ref={messageRef}
                 id={MESSAGE_ID}
-                rows={4}
+                rows={6}
+                required
                 maxLength={MESSAGE_MAX}
                 onInput={(e) => setMsgLen(e.currentTarget.value.length)}
               />
               <span id={COUNT_ID} className="field__hint">{msgLen} / {MESSAGE_MAX}</span>
             </div>
+            <input type="hidden" name="form" value="contact" />
             {/* Honeypot: real visitors never see or fill this. */}
             <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hp" aria-hidden />
           </div>

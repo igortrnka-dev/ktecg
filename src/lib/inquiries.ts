@@ -15,11 +15,13 @@ export const shiftLabel: Record<ShiftPattern, string> = {
 
 export type InquiryRow = {
   id: string;
+  /** "" when the sender left it empty (the general contact form); such an inquiry makes no lead. */
   company: string;
   name: string;
   email: string;
   phone: string | null;
   country: string | null;
+  /** The contact form's subject; older inquiries hold the positions the customer needs. */
   positions: string | null;
   headcount: number | null;
   duration: string | null;
