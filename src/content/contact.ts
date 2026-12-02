@@ -19,7 +19,27 @@ export type ContactPerson = {
   email?: string;
 };
 
-export const PEOPLE: ContactPerson[] = [];
+export const PEOPLE: ContactPerson[] = [
+  {
+    name: "Tomáš Kozár",
+    role: { sk: "CEO / Founder" },
+    phone: "+421 907 725 002",
+    email: "tomas.kozar@ktechnology.sk",
+  },
+  {
+    name: "Igor Trnka",
+    role: {
+      sk: "Projektový koordinátor",
+      en: "Project Coordinator",
+      de: "Projektkoordinator",
+      fr: "Coordinateur de projet",
+      sv: "Projektkoordinator",
+      pl: "Koordynator projektu",
+    },
+    phone: "+421 949 285 881",
+    email: "igor.trnka@ktechnology.sk",
+  },
+];
 
 /** The office card shown while PEOPLE is empty. */
 export const OFFICE_EMAIL = EMAIL;
