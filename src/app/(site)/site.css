@@ -1446,10 +1446,16 @@ a.card:hover .card__media .photo {
   margin: 12px 0 0;
   font-size: 15px;
 }
+/* inline, so a long address wraps after the @ next to its label instead of dropping below it */
 .vcard__links > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: block;
+}
+.vcard__links dt,
+.vcard__links dd {
+  display: inline;
+}
+.vcard__links dt {
+  margin-right: 6px;
 }
 .vcard__links dt {
   font-weight: 600;
