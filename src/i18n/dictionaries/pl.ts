@@ -2,9 +2,9 @@ import type { Dictionary } from "..";
 
 const pl: Dictionary = {
   meta: {
-    title: "KTechnology – zasoby techniczne i projekty przemysłowe w Europie i Skandynawii",
+    title: "Podwykonawca przemysłowy – spawacze, monterzy rurociągów, elektrycy | KTechnology",
     description:
-      "KTechnology s.r.o. świadczy usługi podwykonawcze dla przemysłu: elektrotechnika i automatyka, spawanie i rurociągi, montaż mechaniczny i utrzymanie ruchu, nadzór techniczny i kontrola jakości dla projektów w Europie i Skandynawii.",
+      "Wsparcie projektów przemysłowych: spawanie i rurociągi, elektryka i automatyka, montaż mechaniczny i utrzymanie ruchu w ramach podwykonawstwa w Europie i Skandynawii.",
   },
   nav: {
     home: "Strona główna",
@@ -46,7 +46,7 @@ const pl: Dictionary = {
     activitiesTitle: "Zakres naszych prac",
     sectorsTitle: "Branże, w których działamy",
     projectsTitle: "Powiązane projekty",
-    metaSuffix: "usługi techniczne | KTechnology",
+    metaSuffix: "podwykonawca przemysłowy | KTechnology",
     divisions: [
       {
         name: "Elektrotechnika i automatyka",
@@ -250,34 +250,34 @@ const pl: Dictionary = {
   pages: {
     services: {
       meta: {
-        title: "Usługi – usługi techniczne dla projektów przemysłowych | KTechnology",
+        title: "Usługi: elektryka, spawanie, rurociągi, montaż mechaniczny | KTechnology",
         description:
           "Cztery działy usług: elektrotechnika i automatyka, spawanie i rurociągi, montaż mechaniczny i utrzymanie ruchu, nadzór techniczny i kontrola jakości.",
       },
     },
     sectors: {
       meta: {
-        title: "Branże – KTechnology",
+        title: "Branże: energetyka, chemia, farmacja, stocznie, motoryzacja | KTechnology",
         description:
           "Energetyka, przemysł chemiczny i petrochemiczny, farmaceutyczny, spożywczy, motoryzacyjny i stoczniowy, centra danych, produkcja przemysłowa i budynki komercyjne.",
       },
     },
     projects: {
       meta: {
-        title: "Projekty i referencje – KTechnology",
+        title: "Referencje: projekty przemysłowe w Europie | KTechnology",
         description: "Wybrane projekty przemysłowe, przy których pracowali specjaliści KTechnology w Europie i Skandynawii.",
       },
     },
     about: {
       meta: {
-        title: "O nas – KTechnology",
+        title: "O KTechnology – podwykonawca projektów przemysłowych",
         description:
           "Firma o profilu technicznym, która łączy doświadczonych specjalistów z projektami przemysłowymi w Europie i Skandynawii.",
       },
     },
     contact: {
       meta: {
-        title: "Kontakt | KTechnology",
+        title: "Kontakt – zapytanie o wsparcie projektu | KTechnology",
         description: "Napisz do nas, jeśli szukasz podwykonawcy lub pracy. Adres i kontakty KTechnology s.r.o.",
       },
     },

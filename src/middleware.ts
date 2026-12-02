@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { defaultLocale, isLocale, type Locale } from "@/i18n/config";
 import { isSitePath, legacyTradeRedirects } from "@/content/site";
 import { updateSession } from "@/lib/supabase/middleware";
+import { siteUrl } from "@/lib/site/metadata";
 
 const LOCALE_COOKIE = "NEXT_LOCALE";
 
@@ -28,6 +29,13 @@ export async function middleware(request: NextRequest) {
 
   if (pathname.startsWith("/admin")) {
     return updateSession(request);
+  }
+
+  // The public site lives on its own domain. The Render address (ktechnology.onrender.com) would otherwise serve
+  // a second, identical copy that competes with it in search results; the admin and API stay reachable there.
+  const host = request.headers.get("host")?.split(":")[0] ?? "";
+  if (siteUrl && host.endsWith(".onrender.com") && host !== new URL(siteUrl).hostname) {
+    return NextResponse.redirect(new URL(pathname + request.nextUrl.search, siteUrl), 301);
   }
 
   const [, first = "", ...rest] = pathname.split("/");

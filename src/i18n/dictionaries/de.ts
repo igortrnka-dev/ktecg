@@ -2,9 +2,9 @@ import type { Dictionary } from "..";
 
 const de: Dictionary = {
   meta: {
-    title: "KTechnology – technische Kapazitäten und Industrieprojekte in Europa und Skandinavien",
+    title: "Subunternehmer für Industriemontage, Schweißen und Elektro | KTechnology",
     description:
-      "KTechnology s.r.o. erbringt industrielle Subunternehmerleistungen: Elektrotechnik und Automatisierung, Schweißen und Rohrleitungstechnik, mechanische Montage und Instandhaltung, technische Überwachung und Qualitätskontrolle für Projekte in Europa und Skandinavien.",
+      "Zusätzliche Kapazität für Industrieprojekte: Schweißer und Rohrleitungsmontage, Elektromontage und Automatisierung, Industriemontage und Instandhaltung als Subunternehmer.",
   },
   nav: {
     home: "Startseite",
@@ -46,7 +46,7 @@ const de: Dictionary = {
     activitiesTitle: "Unsere Fachgebiete",
     sectorsTitle: "Branchen, in denen wir tätig sind",
     projectsTitle: "Relevante Projekte",
-    metaSuffix: "technische Leistungen | KTechnology",
+    metaSuffix: "Subunternehmer | KTechnology",
     divisions: [
       {
         name: "Elektrotechnik und Automatisierung",
@@ -249,34 +249,34 @@ const de: Dictionary = {
   pages: {
     services: {
       meta: {
-        title: "Leistungen – technische Leistungen für Industrieprojekte | KTechnology",
+        title: "Leistungen: Elektromontage, Schweißen, Rohrleitungen, Industriemontage | KTechnology",
         description:
           "Vier Geschäftsbereiche: Elektrotechnik und Automatisierung, Schweißen und Rohrleitungstechnik, mechanische Montage und Instandhaltung, technische Überwachung und Qualitätskontrolle.",
       },
     },
     sectors: {
       meta: {
-        title: "Branchen – KTechnology",
+        title: "Branchen: Energie, Chemie, Pharma, Werften, Automotive | KTechnology",
         description:
           "Energie, Chemie und Petrochemie, Pharma-, Lebensmittel- und Automobilindustrie, Werftindustrie, Rechenzentren, industrielle Fertigung sowie Gewerbe- und Bürogebäude.",
       },
     },
     projects: {
       meta: {
-        title: "Projekte und Referenzen – KTechnology",
+        title: "Referenzen: Industrieprojekte in Europa | KTechnology",
         description: "Ausgewählte Industrieprojekte, an denen Fachkräfte von KTechnology in Europa und Skandinavien mitgearbeitet haben.",
       },
     },
     about: {
       meta: {
-        title: "Über uns – KTechnology",
+        title: "Über KTechnology – Subunternehmer für Industrieprojekte",
         description:
           "Ein technisch ausgerichtetes Unternehmen, das erfahrene Fachkräfte mit Industrieprojekten in Europa und Skandinavien zusammenbringt.",
       },
     },
     contact: {
       meta: {
-        title: "Kontakt | KTechnology",
+        title: "Kontakt – Kapazität für Ihr Projekt anfragen | KTechnology",
         description: "Schreiben Sie uns, ob Sie einen Partner für Fremdleistungen oder eine Stelle suchen. Adresse und Ansprechpartner der KTechnology s.r.o.",
       },
     },

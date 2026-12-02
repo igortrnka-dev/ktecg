@@ -1,8 +1,8 @@
 const sk = {
   meta: {
-    title: "KTechnology – technické kapacity a priemyselné projekty v Európe a Škandinávii",
+    title: "Priemyselná subdodávka – zvárači, potrubári, elektrikári | KTechnology",
     description:
-      "KTechnology s.r.o. poskytuje priemyselné subdodávateľské služby: elektrotechnika a automatizácia, zváranie a potrubárstvo, mechanické montáže a údržba, technická supervízia a kontrola kvality pre projekty v Európe a Škandinávii.",
+      "Kapacity pre priemyselné projekty: zváranie a potrubárstvo, elektromontáže a automatizácia, mechanické montáže a údržba ako subdodávka v Európe a Škandinávii.",
   },
   nav: {
     home: "Domov",
@@ -44,7 +44,7 @@ const sk = {
     activitiesTitle: "Naše odborné činnosti",
     sectorsTitle: "Odvetvia, v ktorých pôsobíme",
     projectsTitle: "Relevantné projekty",
-    metaSuffix: "technické služby | KTechnology",
+    metaSuffix: "priemyselná subdodávka | KTechnology",
     divisions: [
       {
         name: "Elektrotechnika a automatizácia",
@@ -248,34 +248,34 @@ const sk = {
   pages: {
     services: {
       meta: {
-        title: "Služby – technické služby pre priemyselné projekty | KTechnology",
+        title: "Služby: elektromontáže, zváranie, potrubárstvo, mechanické montáže | KTechnology",
         description:
           "Štyri divízie služieb: elektrotechnika a automatizácia, zváranie a potrubárstvo, mechanické montáže a údržba, technická supervízia a kontrola kvality.",
       },
     },
     sectors: {
       meta: {
-        title: "Odvetvia – KTechnology",
+        title: "Odvetvia: energetika, chémia, farmácia, lodiarstvo, automotive | KTechnology",
         description:
           "Energetika, chemický a petrochemický, farmaceutický, potravinársky, automobilový a lodiarsky priemysel, dátové centrá, priemyselná výroba a komerčné budovy.",
       },
     },
     projects: {
       meta: {
-        title: "Projekty a referencie – KTechnology",
+        title: "Referencie: priemyselné projekty v Európe | KTechnology",
         description: "Vybrané priemyselné projekty, na ktorých pracovali odborníci KTechnology v Európe a Škandinávii.",
       },
     },
     about: {
       meta: {
-        title: "O nás – KTechnology",
+        title: "O KTechnology – subdodávateľ pre priemyselné projekty",
         description:
           "Technicky zameraná spoločnosť, ktorá prepája skúsených odborníkov s priemyselnými projektmi v Európe a Škandinávii.",
       },
     },
     contact: {
       meta: {
-        title: "Kontakt | KTechnology",
+        title: "Kontakt – dopyt po kapacitách na projekt | KTechnology",
         description: "Napíšte nám, či hľadáte spoluprácu so subdodávateľom alebo prácu. Adresa a kontakty KTechnology s.r.o.",
       },
     },

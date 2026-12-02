@@ -5,6 +5,7 @@ import CtaBand, { type CtaText } from "./CtaBand";
 import Footer from "./Footer";
 import Header from "./Header";
 import RevealObserver from "./RevealObserver";
+import { OrganizationLd } from "./StructuredData";
 
 /**
  * The frame every page of the site shares: skip link, header, main and footer. `path` is the page ("" for the
@@ -28,6 +29,7 @@ export default function SiteShell({
 }) {
   return (
     <div className="page" id="top">
+      <OrganizationLd t={t} locale={locale} />
       <a href="#main" className="skip">{t.nav.skip}</a>
       <RevealObserver />
       <Header nav={t.nav} locale={locale} path={path} current={current} />
