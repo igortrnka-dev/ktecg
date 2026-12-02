@@ -6,7 +6,7 @@ Downloaded on 2026-10-29, resized to max 1600px wide.
 
 | File | Photographer | Source |
 |---|---|---|
-| hero.jpg | Christopher Burns | https://unsplash.com/photos/Wiu3w-99tNg |
+| hero.jpg, hero.webp | KTechnology (own photo, supplied by the owner 2026-12-02) | — |
 | sector-automotive.jpg | Lenny Kuhne | https://unsplash.com/photos/jHZ70nRk7Ns |
 | sector-metalworking.jpg | Morteza Mohammadi | https://unsplash.com/photos/ZkvJnta6bAI |
 | sector-shipbuilding.jpg | Dorian Mongel | https://unsplash.com/photos/5Rgr_zI7pBw |
