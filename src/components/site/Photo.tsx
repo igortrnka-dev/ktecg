@@ -24,7 +24,6 @@ export default function Photo({
       <div className="photo">
         <picture>
           {hasWebp(slug) && <source srcSet={`/img/${slug}.webp`} type="image/webp" />}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={`/img/${slug}.jpg`}
             alt={alt}
