@@ -156,6 +156,8 @@ const sk = {
     galleryTitle: "Fotografie z realizácie",
     othersTitle: "Ďalšie realizované projekty",
     back: "Späť na všetky projekty",
+    prev: "Predchádzajúci projekt",
+    next: "Ďalší projekt",
     /** Caption on the main photo while it is a stock photo, not one from the project. */
     illustrative: "Ilustračná fotografia",
     stats: {
