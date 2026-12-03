@@ -6,9 +6,6 @@ import { hasPhoto } from "@/lib/photo";
 import Art from "./Art";
 import Icon from "./Icon";
 import Photo from "./Photo";
-import CountUp from "./CountUp";
-import { Corners } from "./Hero";
-import Slider from "./Slider";
 
 /** "2025 – 2026", or one year. */
 export function periodText(p: Pick<PublicProject, "periodFrom" | "periodTo">): string {
@@ -132,76 +129,5 @@ export function Stats({ t }: { t: Dictionary }) {
         ))}
       </dl>
     </section>
-  );
-}
-
-/**
- * Homepage project showcase on a dark band: one project at a time (Slider), title and summary on the left, the
- * photo in a bracketed frame on the right, then place, industry and period as uppercase facts and the link.
- */
-export function ProjectShowcase({ t, locale, projects }: { t: Dictionary; locale: Locale; projects: PublicProject[] }) {
-  return (
-    <Slider prev={t.projects.prev} next={t.projects.next} label={t.projects.title}>
-      {projects.map((p) => {
-        const link = href(locale, `projects/${p.slug}`);
-        return (
-          <article key={p.slug} className="show">
-            <div className="show__copy">
-              <span className="show__num mono" aria-hidden>{projectNumber(p.number)}</span>
-              <h3 className="show__title">
-                <a href={link}>{p.text.title}</a>
-              </h3>
-              <p className="show__text">{p.text.summary}</p>
-            </div>
-            <a href={link} className="show__media" tabIndex={-1} aria-hidden>
-              <ProjectPhoto project={p} />
-              <span className="show__dots" />
-              <Corners />
-            </a>
-            <dl className="show__facts">
-              <div>
-                <dt className="mono">{t.projects.facts.location}</dt>
-                <dd className="mono">{p.text.location}</dd>
-              </div>
-              <div>
-                <dt className="mono">{t.projects.facts.industry}</dt>
-                <dd className="mono">{p.text.industry}</dd>
-              </div>
-              <div>
-                <dt className="mono">{t.projects.facts.period}</dt>
-                <dd className="show__period">{periodText(p)}</dd>
-              </div>
-            </dl>
-            <a href={link} className="bar-btn bar-btn--accent show__more" aria-label={`${t.projects.open}: ${p.text.title}`}>
-              {t.projects.open}
-              <Icon name="arrow" size={16} />
-            </a>
-          </article>
-        );
-      })}
-    </Slider>
-  );
-}
-
-/** Homepage figures: confirmed numbers only (see `stats`), counted up when they scroll into view. */
-export function HomeStats({ t }: { t: Dictionary }) {
-  const figures = [
-    stats.projects !== null && { value: String(stats.projects), label: t.projects.stats.projects },
-    { value: String(stats.countries), label: t.projects.stats.countries },
-    { value: stats.workers, label: t.projects.stats.workers },
-    { value: String(t.services.divisions.length), label: t.services.label },
-    { value: String(t.sectors.items.length), label: t.sectors.label },
-  ].filter((f): f is { value: string; label: string } => Boolean(f));
-  return (
-    <dl className="figs">
-      {figures.map((f, i) => (
-        <div key={f.label} className="fig" data-reveal style={{ transitionDelay: `${i * 80}ms` }}>
-          <dt className="fig__label mono">{f.label}</dt>
-          <dd className="fig__value">
-            <CountUp value={f.value} />
-          </dd>
-        </div>
-      ))}
-    </dl>
   );
 }

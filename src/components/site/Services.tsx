@@ -4,7 +4,6 @@ import { divisionSlugs, href } from "@/content/site";
 import { divisionIcons, divisionPhoto } from "./catalog";
 import Icon from "./Icon";
 import Photo from "./Photo";
-import { Corners } from "./Hero";
 
 /** The four service divisions as photo cards, each opening its division page: on the homepage and the services page. */
 export function DivisionCards({
@@ -65,40 +64,5 @@ export function Included({ t }: { t: Dictionary }) {
         ))}
       </ul>
     </section>
-  );
-}
-
-/**
- * Homepage list of the four divisions on the grid: two per row, each with its icon in a bracketed box, number,
- * uppercase name, short text and a link to the division page.
- */
-export function DivisionRows({ t, locale }: { t: Dictionary; locale: Locale }) {
-  return (
-    <ul className="drows">
-      {t.services.divisions.map((d, i) => {
-        const slug = divisionSlugs[i];
-        return (
-          <li key={slug} className="drow" data-reveal style={{ transitionDelay: `${(i % 2) * 90}ms` }}>
-            <a href={href(locale, `services/${slug}`)} className="drow__link">
-              <span className="drow__head">
-                <span className="ibox">
-                  <Icon name={divisionIcons[slug]} />
-                  <Corners />
-                </span>
-                <span className="drow__num mono" aria-hidden>.{String(i + 1).padStart(2, "0")}</span>
-              </span>
-              <h3 className="drow__name mono">{d.name}</h3>
-              <span className="drow__body">
-                <span className="drow__text">{d.short}</span>
-                <span className="drow__more mono">
-                  {t.services.open}
-                  <Icon name="arrow" size={14} />
-                </span>
-              </span>
-            </a>
-          </li>
-        );
-      })}
-    </ul>
   );
 }
