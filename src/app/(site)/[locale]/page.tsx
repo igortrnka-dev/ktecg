@@ -6,19 +6,18 @@ import { siteProjects } from "@/lib/projects";
 import Hero from "@/components/site/Hero";
 import Icon from "@/components/site/Icon";
 import Process from "@/components/site/Process";
-import { HomeStats, ProjectShowcase } from "@/components/site/Projects";
-import SectionHead, { Tag } from "@/components/site/SectionHead";
-import { SectorCells } from "@/components/site/Sectors";
-import { DivisionRows } from "@/components/site/Services";
+import { ProjectGrid } from "@/components/site/Projects";
+import SectionHead from "@/components/site/SectionHead";
+import Sectors from "@/components/site/Sectors";
+import { DivisionCards } from "@/components/site/Services";
 import SiteShell from "@/components/site/SiteShell";
 
-/** Full-width bar link under a homepage section ("Všetky služby"). */
-function BarLink({ to, dark = false, children }: { to: string; dark?: boolean; children: React.ReactNode }) {
+/** More link under a homepage section. */
+function More({ to, children }: { to: string; children: React.ReactNode }) {
   return (
-    <a href={to} className={`bar-btn${dark ? " bar-btn--dark" : ""}`}>
-      {children}
-      <Icon name="arrow" size={16} />
-    </a>
+    <p className="note" data-reveal>
+      <a href={to} className="tlink">{children}<Icon name="arrow" size={16} /></a>
+    </p>
   );
 }
 
@@ -26,71 +25,51 @@ function BarLink({ to, dark = false, children }: { to: string; dark?: boolean; c
 export const revalidate = 300;
 
 /**
- * Homepage on the four-column grid, sections numbered like a technical drawing: hero, the service divisions, how
- * working with us goes, the figures, the projects (once there are any) on a dark band, the sectors and a short
- * about passage. The inquiry band closes it, as every page.
+ * Homepage: hero with the four feature cards, the service divisions, the sectors, the latest projects (once there
+ * are any), a short about passage and how working with us goes. The inquiry band closes it, as every page.
  */
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = getDictionary(locale);
   const projects = await siteProjects(locale);
-  let n = 1;
 
   return (
     <SiteShell t={t} locale={locale} path="" current="home">
       <Hero t={t} locale={locale} />
-
-      <section className="block band band--white" id="services">
-        <SectionHead label={t.services.label} title={t.services.title} lead={t.services.lead} num={++n} split />
-        <DivisionRows t={t} locale={locale} />
-        <div className="band__end" data-reveal>
-          <BarLink to={href(locale, "services")} dark>{t.services.more}</BarLink>
-        </div>
+      <section className="block" id="services">
+        <SectionHead label={t.services.label} title={t.services.title} lead={t.services.lead} />
+        <DivisionCards t={t} locale={locale} />
+        <More to={href(locale, "services")}>{t.services.more}</More>
       </section>
-
-      <Process t={t} num={++n} />
-
-      <section className="block band band--stone" aria-labelledby="figs-title">
-        <div className="shead shead--split" data-reveal>
-          <Tag label="KTechnology" num={++n} />
-          <h2 className="shead__title" id="figs-title">{t.projects.stats.label}</h2>
-        </div>
-        <HomeStats t={t} />
+      <section className="block" id="sectors">
+        <SectionHead label={t.sectors.label} title={t.sectors.title} lead={t.sectors.lead} />
+        <Sectors t={t} />
+        <More to={href(locale, "sectors")}>{t.sectors.more}</More>
       </section>
-
       {projects.length > 0 && (
-        <section className="block band band--dark" id="projects">
-          <SectionHead label={t.projects.label} title={t.projects.title} num={++n} split />
-          <ProjectShowcase t={t} locale={locale} projects={projects.slice(0, 5)} />
-          <div className="band__end" data-reveal>
-            <BarLink to={href(locale, "projects")}>{t.projects.more}</BarLink>
-          </div>
+        <section className="block" id="projects">
+          <SectionHead label={t.projects.label} title={t.projects.title} />
+          <ProjectGrid t={t} locale={locale} projects={projects.slice(0, 3)} />
+          <More to={href(locale, "projects")}>{t.projects.more}</More>
         </section>
       )}
-
-      <section className="block band band--paper" id="sectors">
-        <SectionHead label={t.sectors.label} title={t.sectors.title} lead={t.sectors.lead} num={++n} split />
-        <SectorCells t={t}>
-          <BarLink to={href(locale, "sectors")} dark>{t.sectors.more}</BarLink>
-        </SectorCells>
-      </section>
-
-      <section className="block band band--white about--teaser" aria-labelledby="about-title">
-        <div className="shead shead--split" data-reveal>
-          <Tag label={t.about.label} num={++n} />
+      <section className="block about about--teaser" aria-labelledby="about-title">
+        <div className="shead" data-reveal>
+          <span className="pill mono">{t.about.label}</span>
           <h2 className="shead__title" id="about-title">{t.about.title}</h2>
         </div>
         <div className="about__text" data-reveal>
           {t.about.body.map((p) => (
             <p key={p}>{p}</p>
           ))}
-          <a href={href(locale, "about")} className="bar-btn">
+          <a href={href(locale, "about")} className="btn btn--ghost">
             {t.about.more}
             <Icon name="arrow" size={16} />
           </a>
         </div>
       </section>
+      <Process t={t} />
     </SiteShell>
   );
 }

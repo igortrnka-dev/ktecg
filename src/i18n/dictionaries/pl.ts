@@ -158,8 +158,6 @@ const pl: Dictionary = {
     galleryTitle: "Zdjęcia z realizacji",
     othersTitle: "Inne zrealizowane projekty",
     back: "Powrót do wszystkich projektów",
-    prev: "Poprzedni projekt",
-    next: "Następny projekt",
     /** Caption on the main photo while it is a stock photo, not one from the project. */
     illustrative: "Zdjęcie poglądowe",
     stats: {

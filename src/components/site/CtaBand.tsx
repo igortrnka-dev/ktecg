@@ -1,31 +1,32 @@
 import type { Dictionary } from "@/i18n";
 import type { Locale } from "@/i18n/config";
 import { href } from "@/content/site";
-import { EMAIL } from "./email";
+import { firstPhoto } from "@/lib/photo";
 import Icon from "./Icon";
-import { Tag } from "./SectionHead";
+import Photo from "./Photo";
 
 export type CtaText = { title: string; body: string };
 
 /**
- * Inquiry band, the last section of every page but the contact page: the contact tag with the e-mail address, a
- * large question, a short line and the inquiry button as a full-width bar. A division or project page passes its
- * own, more specific question; the button is always the same.
+ * Inquiry band, the last section of every page but the contact page. A division or project page passes its own,
+ * more specific question; the button is always the same. Background: public/img/cta.jpg, until it is there the
+ * energy sector photo (warm-lit pipes).
  */
 export default function CtaBand({ t, locale, text }: { t: Dictionary; locale: Locale; text?: CtaText }) {
   const { title, body } = text ?? t.cta;
+  const photo = firstPhoto("cta", "sector-energy");
   return (
-    <section className="ctaband band band--paper" aria-labelledby="ctaband-title" data-reveal>
-      <div className="ctaband__top">
-        <Tag label={t.nav.contact} />
-        <a href={`mailto:${EMAIL}`} className="ctaband__mail mono">{EMAIL}</a>
-      </div>
-      <span className="ctaband__dots" aria-hidden />
+    <section className="ctaband" aria-labelledby="ctaband-title" data-reveal>
+      {photo && (
+        <div className="ctaband__bg" aria-hidden>
+          <Photo slug={photo} />
+        </div>
+      )}
       <div className="ctaband__copy">
         <h2 className="ctaband__title" id="ctaband-title">{title}</h2>
         <p className="ctaband__text">{body}</p>
       </div>
-      <a href={href(locale, "contact")} className="bar-btn bar-btn--dark ctaband__btn">
+      <a href={href(locale, "contact")} className="btn btn--accent btn--lg ctaband__btn">
         {t.cta.button}
         <Icon name="arrow" size={16} />
       </a>

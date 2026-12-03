@@ -1,29 +1,22 @@
 :root {
-  /* Light "blueprint" palette: warm paper, white cells, graphite ink, brand orange. */
-  --bg: #f2f0ee;
-  --surface: #ffffff;
-  --surface-2: #e8e6e2;
-  --stone: #dcdbd3;
-  --ink: #202020;
-  --ink-2: #2b2b2b;
-  --line: #c9c7c2;
-  --hair: #dedcd7;
-  --dash: rgba(32, 32, 32, 0.16);
-  --fg: #202020;
-  --muted: #5e5d5b;
-  --faint: #6b6a67;
+  --bg: #0a0a0b;
+  --surface: #141415;
+  --surface-2: #1b1b1d;
+  --line: #2e2e38;
+  --hair: #212126;
+  --fg: #f5f5f0;
+  --muted: #8d8d9a;
+  --faint: #82828e;
   --accent: #ff4d2e;
-  --accent-2: #ed4f00;
-  --accent-ink: #c8370f;
-  --online: #1f9d55;
-  --r: 0px;
+  --accent-2: #ff622e;
+  --online: #00ff9d;
+  --r: 20px;
   --pad: 24px;
   --gap: 16px;
-  --nav-h: 72px;
+  --nav-h: 88px;
   --spring: cubic-bezier(0.34, 1.32, 0.64, 1);
   --ease: cubic-bezier(0.44, 0, 0.56, 1);
-  --out: cubic-bezier(0.22, 1, 0.36, 1);
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 *,
@@ -1533,7 +1526,7 @@ a.card:hover .card__media .photo {
   outline: none;
   transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
   resize: vertical;
-  color-scheme: light;
+  color-scheme: dark;
 }
 /* Same height for text, date and select inputs (Chrome draws date fields taller; iOS collapses empty ones). */
 .field input,

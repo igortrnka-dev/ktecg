@@ -157,8 +157,6 @@ const de: Dictionary = {
     galleryTitle: "Fotos aus dem Projekt",
     othersTitle: "Weitere Projekte",
     back: "Zurück zu allen Projekten",
-    prev: "Vorheriges Projekt",
-    next: "Nächstes Projekt",
     /** Caption on the main photo while it is a stock photo, not one from the project. */
     illustrative: "Symbolbild",
     stats: {

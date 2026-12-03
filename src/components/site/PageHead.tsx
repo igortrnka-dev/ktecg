@@ -1,6 +1,4 @@
-import { Tag } from "./SectionHead";
-
-/** Heading block that opens a page: the tag, the page's only h1 and an optional lead. */
+/** Heading block that opens a page: the pill label, the page's only h1 and an optional lead. */
 export default function PageHead({
   label,
   title,
@@ -14,7 +12,7 @@ export default function PageHead({
 }) {
   return (
     <header className="phead enter enter--up">
-      <Tag label={label} />
+      <span className="pill mono">{label}</span>
       <h1 className="phead__title">{title}</h1>
       {lead && <p className="phead__lead">{lead}</p>}
       {children}
