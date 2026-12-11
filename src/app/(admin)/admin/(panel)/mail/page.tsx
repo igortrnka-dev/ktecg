@@ -8,6 +8,9 @@ import AutoRefresh from "@/components/admin/AutoRefresh";
 import PageNotice from "@/components/admin/PageNotice";
 import { COMPANY_MAILBOX, mailSetup, ownAddress } from "@/lib/mail/config";
 import MailAccountForm from "@/components/admin/MailAccountForm";
+import MicrosoftMailForm from "@/components/admin/MicrosoftMailForm";
+import { MS_ERROR } from "@/lib/mail/errors";
+import { microsoftRedirectUri } from "@/lib/mail/origin";
 import { isRunning, readMailState } from "@/lib/mail/state";
 import { maybeSyncMail } from "@/lib/mail/sync";
 import { orNull, outreachStats, waitingLeads, type OutreachStats } from "@/lib/mail/stats";
@@ -15,9 +18,20 @@ import { MAIL_ERROR } from "@/lib/mail/errors";
 import { mailRoute, sender } from "@/lib/mail/text";
 import { simulateMail } from "@/lib/demo/mode";
 import { plural } from "@/lib/plural";
-import { removeMailAccount, rescanMail, syncMailNow } from "../../actions";
+import { disconnectMicrosoft, removeMailAccount, rescanMail, syncMailNow } from "../../actions";
 
-type Search = { period?: string; filter?: string; synced?: string; busy?: string; removed?: string };
+type Search = { period?: string; filter?: string; synced?: string; busy?: string; removed?: string; ms?: string };
+
+/** What Microsoft's sign-in ended with (?ms=…, set by mail/microsoft/route.ts). */
+const MS_OUTCOME: Record<string, { ok: boolean; text: string }> = {
+  ok: { ok: true, text: "Schránka Microsoft 365 je pripojená. Čítanie aj odosielanie funguje a synchronizácia sa práve spustila." },
+  nosmtp: { ok: false, text: `Schránka Microsoft 365 je pripojená a pošta sa číta, ale odosielanie (SMTP) zatiaľ nefunguje. ${MS_ERROR.smtpAuth}` },
+  imap: { ok: false, text: "Prihlásenie cez Microsoft prebehlo, ale schránka sa nedala otvoriť. Dôvod je pri nastavení Microsoft 365 nižšie." },
+  failed: { ok: false, text: "Prihlásenie cez Microsoft sa nepodarilo. Dôvod je pri nastavení Microsoft 365 nižšie, podrobnosti v logu servera." },
+  denied: { ok: false, text: "Prihlásenie cez Microsoft bolo zrušené alebo prístup nebol povolený. Skúste to znova a na konci kliknite na „Prijať“." },
+  state: { ok: false, text: "Prihlásenie cez Microsoft vypršalo (alebo bolo otvorené v inom okne). Kliknite znova na „Uložiť a prihlásiť sa cez Microsoft“." },
+  removed: { ok: true, text: "Schránka Microsoft 365 bola odpojená." },
+};
 
 type MailRow = {
   id: string; lead_id: string; direction: string; kind: string; from_email: string | null; from_name: string | null;
@@ -42,6 +56,8 @@ export default async function Mail({ searchParams }: { searchParams: Promise<Sea
   const filter: Filter = sp.filter && sp.filter in FILTERS ? (sp.filter as Filter) : "all";
   const demo = simulateMail();
   const setup = await mailSetup();
+  const redirectUri = await microsoftRedirectUri();
+  const msOutcome = sp.ms ? MS_OUTCOME[sp.ms] : undefined;
   const connected = demo || Boolean(setup.config);
   const started = await maybeSyncMail();
   const state = await readMailState();
@@ -96,6 +112,8 @@ export default async function Mail({ searchParams }: { searchParams: Promise<Sea
 
       {sp.busy ? (
         <PageNotice param="busy">Synchronizácia práve beží. Výsledok sa tu ukáže o chvíľu.</PageNotice>
+      ) : msOutcome ? (
+        <PageNotice param="ms">{msOutcome.text}</PageNotice>
       ) : sp.removed ? (
         <PageNotice param="removed">Nastavenie schránky bolo odstránené.</PageNotice>
       ) : sp.synced !== undefined && Number.isFinite(synced) ? (
@@ -125,7 +143,7 @@ export default async function Mail({ searchParams }: { searchParams: Promise<Sea
               <dl className="facts">
                 <dt>Adresa</dt><dd>{demo ? COMPANY_MAILBOX : ownAddress(setup.config)}</dd>
                 {!demo && setup.config && <><dt>Server</dt><dd>{setup.config.host}:{setup.config.port}</dd></>}
-                {!demo && <><dt>Nastavenie</dt><dd>{setup.source === "admin" ? "uložené v administrácii" : "z premenných prostredia servera (IMAP_*)"}</dd></>}
+                {!demo && <><dt>Nastavenie</dt><dd>{setup.source === "microsoft" ? "Microsoft 365 (prihlásenie cez Microsoft)" : setup.source === "admin" ? "uložené v administrácii (heslo)" : "z premenných prostredia servera (IMAP_*)"}</dd></>}
                 <dt>Naposledy synchronizované</dt><dd>{state.last_ok_at ? fmtDate(state.last_ok_at) : "zatiaľ nie"}</dd>
                 {state.last_error && state.last_run_at && <><dt>Posledný pokus</dt><dd>{fmtDate(state.last_run_at)}</dd></>}
                 {state.stats && (
@@ -156,22 +174,59 @@ export default async function Mail({ searchParams }: { searchParams: Promise<Sea
           </>
         ) : (
           <div className="card__body">
-            <p>Schránka ešte nie je pripojená. Zadajte jej údaje nižšie v časti „Nastavenie schránky“, otestujte spojenie a uložte.</p>
+            <p>Schránka ešte nie je pripojená. Pripojte ju nižšie v časti „Microsoft 365“ (alebo pri inom poskytovateľovi v „Nastavenie schránky“).</p>
           </div>
         )}
       </section>
 
       {!demo && (
+        <section className="card" style={{ marginTop: 16 }} aria-labelledby="mail-ms">
+          <div className="card__head">
+            <div>
+              <h2 id="mail-ms">Microsoft 365</h2>
+              <p>
+                {setup.microsoft.connected
+                  ? `Pripojené${setup.microsoft.connectedAt ? ` ${fmtDate(setup.microsoft.connectedAt)}` : ""} ako ${setup.microsoft.user}. Má prednosť pred nastavením s heslom nižšie.`
+                  : "Schránka vo firemnom Microsoft 365 (Outlook). Pripája sa prihlásením cez Microsoft, nie heslom."}
+              </p>
+            </div>
+            {setup.microsoft.clientId && (
+              <form action={disconnectMicrosoft}>
+                <SubmitButton pending="Odpájam…" confirm="Odpojiť schránku Microsoft 365? Synchronizácia a odosielanie sa zastavia, kým sa znova neprihlásite.">
+                  <Icon name="trash" />Odpojiť
+                </SubmitButton>
+              </form>
+            )}
+          </div>
+          {setup.microsoft.unreadable && (
+            <div className="card__body" style={{ paddingBottom: 0 }}>
+              <p className="notice notice--error" role="alert">Uložený tajný kľúč alebo prihlásenie sa nedá prečítať (zmenil sa šifrovací kľúč servera). Vložte tajný kľúč znova a prihláste sa.</p>
+            </div>
+          )}
+          {msOutcome && !msOutcome.ok && sp.ms !== "removed" && (
+            <div className="card__body" style={{ paddingBottom: 0 }}>
+              <p className="notice notice--error" role="alert">
+                {(sp.ms === "imap" || sp.ms === "failed") && state.last_error ? state.last_error : msOutcome.text}
+              </p>
+            </div>
+          )}
+          <MicrosoftMailForm view={setup.microsoft} redirectUri={redirectUri} />
+        </section>
+      )}
+
+      {!demo && (
         <section className="card" style={{ marginTop: 16 }} aria-labelledby="mail-setup">
           <div className="card__head">
             <div>
-              <h2 id="mail-setup">Nastavenie schránky</h2>
+              <h2 id="mail-setup">Nastavenie schránky s heslom (iný poskytovateľ)</h2>
               <p>
-                {setup.source === "admin"
+                {setup.source === "microsoft"
+                  ? "Nepoužíva sa, kým je pripojený Microsoft 365. Pre schránky, ktoré sa prihlasujú heslom (IMAP)."
+                  : setup.source === "admin"
                   ? `Uložené v administrácii${setup.view.updatedAt ? ` ${fmtDate(setup.view.updatedAt)}` : ""}. Zmeny sa najprv otestujú, až potom uložia.`
                   : setup.source === "env"
                     ? "Teraz sa používajú údaje z nastavenia servera (IMAP_*). Keď ich tu uložíte, majú prednosť."
-                    : "Údaje k e-mailovej schránke firmy (pre Websupport imap.m1.websupport.sk, port 993)."}
+                    : "Pre schránky, ktoré sa prihlasujú heslom cez IMAP (napr. Websupport imap.m1.websupport.sk, port 993)."}
               </p>
             </div>
             {setup.source === "admin" && (

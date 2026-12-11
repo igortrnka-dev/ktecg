@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { allowedEmails, isAdminUser, requireAdmin } from "@/lib/auth";
 import { createAuthClient } from "@/lib/supabase/server";
@@ -22,6 +23,8 @@ import { httpUrl, marketTitle, type MarketReportRow } from "@/lib/market";
 import { syncMail, testMailbox, type SyncResult } from "@/lib/mail/sync";
 import { deleteMailAccount, defaultSmtpHost, saveMailAccount, storedPassword, DEFAULT_PORT, DEFAULT_SMTP_PORT, type MailConfig } from "@/lib/mail/config";
 import { testSmtp } from "@/lib/mail/smtp";
+import { MS_CALLBACK_PATH, MS_STATE_COOKIE, authorizeUrl, deleteMicrosoft, newState, readMicrosoft, saveMicrosoftApp } from "@/lib/mail/microsoft";
+import { microsoftRedirectUri } from "@/lib/mail/origin";
 import { isRunning, readMailState, writeMailState } from "@/lib/mail/state";
 import { simulateMailSync } from "@/lib/demo/mail";
 
@@ -418,7 +421,7 @@ async function mailFromForm(form: FormData): Promise<MailConfig | string> {
   if (typed.length > 1000) return "Heslo je príliš dlhé.";
   const password = typed || (await storedPassword());
   if (!password) return "Zadajte heslo k schránke.";
-  return { host, port, user, password, sentFolder, smtpHost, smtpPort };
+  return { provider: "password", host, port, user, password, sentFolder, smtpHost, smtpPort };
 }
 
 /** One sentence on the SMTP login, which only the e-mail campaigns need. */
@@ -465,4 +468,42 @@ export async function removeMailAccount() {
 /** The mailbox form's two buttons: "test" tries the settings, "save" tests and stores them. */
 export async function mailAccountAction(prev: MailFormState, form: FormData): Promise<MailFormState> {
   return form.get("intent") === "save" ? saveMailAccountForm(prev, form) : testMailAccount(prev, form);
+}
+
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Microsoft 365 → "Uložiť a prihlásiť sa cez Microsoft": stores the app registration (secret encrypted) and sends
+ * the browser to Microsoft's sign-in; Microsoft returns to /admin/mail/microsoft (route.ts there).
+ */
+export async function connectMicrosoft(_: MailFormState, form: FormData): Promise<MailFormState> {
+  await requireAdmin();
+  const tenant = String(form.get("tenant") ?? "").trim().toLowerCase();
+  const clientId = String(form.get("client_id") ?? "").trim().toLowerCase();
+  const secret = String(form.get("client_secret") ?? "").trim();
+  const user = String(form.get("user") ?? "").trim().toLowerCase();
+  const sentFolder = String(form.get("sent_folder") ?? "").trim().slice(0, 200) || null;
+  if (!GUID.test(tenant) && !HOST.test(tenant)) return { ok: false, message: "Zadajte ID adresára (nájomníka) z Microsoft Entra, alebo doménu firmy (ktechnology.sk)." };
+  if (!GUID.test(clientId)) return { ok: false, message: "ID aplikácie (klienta) má tvar xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx; skopírujte ho zo stránky Prehľad aplikácie v Microsoft Entra." };
+  if (secret && (GUID.test(secret) || secret.length < 20 || secret.length > 200))
+    return { ok: false, message: "Vložte Hodnotu tajného kľúča (Value), nie jeho ID. Hodnota sa v Microsoft Entra ukazuje len hneď po vytvorení." };
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(user) || user.length > 320) return { ok: false, message: "Zadajte e-mailovú adresu schránky, napr. office@ktechnology.sk." };
+  const before = await readMicrosoft();
+  if (!secret && !before?.clientSecret) return { ok: false, message: "Vložte tajný kľúč aplikácie (client secret, jeho Hodnotu)." };
+  await saveMicrosoftApp({ tenant, clientId, clientSecret: secret || null, user, sentFolder });
+  const account = await readMicrosoft();
+  if (!account) return { ok: false, message: "Nastavenie sa nepodarilo uložiť. Podrobnosti sú v logu servera." };
+  const state = newState();
+  (await cookies()).set(MS_STATE_COOKIE, state, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: MS_CALLBACK_PATH, maxAge: 900 });
+  redirect(authorizeUrl(account, await microsoftRedirectUri(), state));
+}
+
+/** Microsoft 365 → "Odpojiť": forgets the app and the sign-in; the password settings (if any) apply again. */
+export async function disconnectMicrosoft() {
+  await requireAdmin();
+  await deleteMicrosoft();
+  const state = await readMailState();
+  if (!isRunning(state)) await writeMailState({ ...state, last_error: null, folders: {} });
+  revalidatePath("/admin", "layout");
+  redirect("/admin/mail?ms=removed");
 }

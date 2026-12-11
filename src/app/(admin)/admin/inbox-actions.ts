@@ -65,7 +65,7 @@ export async function sendInboxMail(_: ComposeState, form: FormData): Promise<Co
     ({ folder: sentTo } = await sendComposed(config, { to, cc, bcc, subject, text: body, inReplyTo, references, attachments }));
   } catch (err) {
     console.error("Schránka: send failed:", logText(err));
-    return { error: smtpErrorText(err) };
+    return { error: smtpErrorText(err, config.provider) };
   }
   if ((mode === "reply" || mode === "replyall") && uid && folder) {
     await markAnswered(config, folder, uid).catch((err) => console.error("Schránka: \\Answered failed:", logText(err)));

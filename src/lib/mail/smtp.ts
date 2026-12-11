@@ -1,6 +1,7 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import MailComposer from "nodemailer/lib/mail-composer";
 import type { MailConfig } from "./config";
+import { smtpAuth } from "./auth";
 import { logText, smtpErrorText } from "./errors";
 import { imapClient, sentFolder } from "./sync";
 
@@ -12,17 +13,17 @@ import { imapClient, sentFolder } from "./sync";
 
 const TIMEOUT_MS = 20_000;
 
-function transport(config: MailConfig): Transporter {
+export async function transport(config: MailConfig, socketTimeout = TIMEOUT_MS * 2): Promise<Transporter> {
   return nodemailer.createTransport({
     host: config.smtpHost,
     port: config.smtpPort,
     // TLS from the start on 465; on 587/25 the connection must upgrade with STARTTLS.
     secure: config.smtpPort === 465,
     requireTLS: config.smtpPort !== 465,
-    auth: { user: config.user, pass: config.password },
+    auth: await smtpAuth(config),
     connectionTimeout: TIMEOUT_MS,
     greetingTimeout: TIMEOUT_MS,
-    socketTimeout: TIMEOUT_MS * 2,
+    socketTimeout,
   });
 }
 
@@ -30,15 +31,16 @@ export type SmtpTestResult = { ok: true } | { ok: false; error: string };
 
 /** Logs in to the SMTP server without sending anything; never throws. */
 export async function testSmtp(config: MailConfig): Promise<SmtpTestResult> {
-  const t = transport(config);
+  let t: Transporter | null = null;
   try {
+    t = await transport(config);
     await t.verify();
     return { ok: true };
   } catch (err) {
     console.error("SMTP test failed:", logText(err));
-    return { ok: false, error: smtpErrorText(err) };
+    return { ok: false, error: smtpErrorText(err, config.provider) };
   } finally {
-    t.close();
+    t?.close();
   }
 }
 
@@ -83,19 +85,28 @@ async function compose(config: MailConfig, mail: OutgoingMail): Promise<Buffer> 
  */
 export async function sendMail(config: MailConfig, mail: OutgoingMail): Promise<{ folder: string | null }> {
   const raw = await compose(config, mail);
-  const t = transport(config);
+  const t = await transport(config);
   try {
     await t.sendMail({ envelope: { from: config.user, to: [mail.to] }, raw });
   } finally {
     t.close();
   }
   if (mail.copyToSent === false) return { folder: null };
+  return storeSent(config, raw);
+}
+
+/**
+ * Puts a sent e-mail into the sent folder and returns that folder (null when it failed: the e-mail went out anyway).
+ * Microsoft 365 saves mail sent over SMTP into Sent Items by itself, so there the folder is only looked up: a copy
+ * of our own would show the e-mail twice.
+ */
+export async function storeSent(config: MailConfig, raw: Buffer): Promise<{ folder: string | null }> {
   try {
-    const client = imapClient(config);
+    const client = await imapClient(config);
     await client.connect();
     try {
       const folder = await sentFolder(client, config.sentFolder);
-      await client.append(folder, raw, ["\\Seen"]);
+      if (config.provider !== "microsoft") await client.append(folder, raw, ["\\Seen"]);
       return { folder };
     } finally {
       await client.logout().catch(() => client.close());

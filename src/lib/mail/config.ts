@@ -1,11 +1,15 @@
 import { companyDomain } from "../inquiries";
 import { db } from "../supabase/admin";
+import type { MailProvider } from "./errors";
+import { MS_IMAP_HOST, MS_IMAP_PORT, MS_SMTP_HOST, MS_SMTP_PORT, microsoftView, readMicrosoft, type MicrosoftView } from "./microsoft";
 import { decryptSecret, encryptSecret } from "./secret";
 
 /*
  * The mailbox is set up in the admin (Pošta → Nastavenie schránky) and stored in settings under 'mail_account', with the
  * password encrypted (secret.ts). The IMAP_* env vars still work as a fallback while nothing is stored there.
  * The password never leaves the server: pages only learn whether one is stored.
+ * A Microsoft 365 mailbox connected with "Prihlásiť sa cez Microsoft" (microsoft.ts) takes precedence over both: it
+ * logs in with OAuth tokens instead of a password.
  */
 
 /** The env vars of the fallback; IMAP_PORT (default 993) and IMAP_SENT_FOLDER are optional. */
@@ -27,6 +31,8 @@ export function defaultSmtpHost(imapHost: string): string {
 const KEY = "mail_account";
 
 export type MailConfig = {
+  /** "microsoft": IMAP/SMTP log in with an OAuth access token (XOAUTH2), `password` is empty. */
+  provider: MailProvider;
   host: string;
   port: number;
   user: string;
@@ -64,11 +70,13 @@ export type MailAccountView = {
 export type MailSetup = {
   config: MailConfig | null;
   /** Where the working settings come from. */
-  source: "admin" | "env" | null;
+  source: "microsoft" | "admin" | "env" | null;
   /** A stored account whose password cannot be decrypted (the key changed). */
   unreadable: boolean;
   /** What the form shows: the stored account, else the env values, else the Websupport defaults. */
   view: MailAccountView;
+  /** The Microsoft 365 form. */
+  microsoft: MicrosoftView;
 };
 
 /** Names (never values) of the fallback env vars that are empty. */
@@ -89,6 +97,7 @@ export function envMailConfig(): MailConfig | null {
     host,
     port: Number(process.env.IMAP_PORT) || DEFAULT_PORT,
     user: process.env.IMAP_USER!.trim(),
+    provider: "password",
     password: process.env.IMAP_PASSWORD!,
     sentFolder: process.env.IMAP_SENT_FOLDER?.trim() || null,
     ...envSmtp(host),
@@ -119,6 +128,27 @@ async function readStored(): Promise<StoredAccount | null> {
 }
 
 export async function mailSetup(): Promise<MailSetup> {
+  return withMicrosoft(await passwordSetup());
+}
+
+async function withMicrosoft(setup: Omit<MailSetup, "microsoft">): Promise<MailSetup> {
+  const ms = await readMicrosoft();
+  const microsoft = microsoftView(ms, setup.view.user || COMPANY_MAILBOX);
+  if (!ms || !microsoft.connected) return { ...setup, microsoft };
+  const config: MailConfig = {
+    provider: "microsoft",
+    host: MS_IMAP_HOST,
+    port: MS_IMAP_PORT,
+    user: ms.user,
+    password: "",
+    sentFolder: ms.sentFolder,
+    smtpHost: MS_SMTP_HOST,
+    smtpPort: MS_SMTP_PORT,
+  };
+  return { ...setup, config, source: "microsoft", unreadable: false, microsoft };
+}
+
+async function passwordSetup(): Promise<Omit<MailSetup, "microsoft">> {
   const stored = await readStored();
   const env = envMailConfig();
   if (stored) {
@@ -136,7 +166,7 @@ export async function mailSetup(): Promise<MailSetup> {
       updatedAt: stored.updated_at || null,
     };
     if (password !== null) {
-      const config = { host: stored.host, port: stored.port, user: stored.user, password, sentFolder: stored.sent_folder, smtpHost, smtpPort };
+      const config: MailConfig = { provider: "password", host: stored.host, port: stored.port, user: stored.user, password, sentFolder: stored.sent_folder, smtpHost, smtpPort };
       return { config, source: "admin", unreadable: false, view };
     }
     return { config: env, source: env ? "env" : null, unreadable: Boolean(stored.password), view };

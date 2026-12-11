@@ -1,6 +1,7 @@
 import { ImapFlow, type FetchMessageObject, type MessageAddressObject } from "imapflow";
 import { simpleParser, type AddressObject } from "mailparser";
 import { mailConfig, mailConfigured, ownAddress, ownDomain, type MailConfig } from "./config";
+import { imapAuth } from "./auth";
 import { MailStepError, logText, mailErrorText } from "./errors";
 import { leadMatcher, type LeadMatcher } from "./match";
 import { capBody, clean, deliveryReport, headerLines, isListMail, mailKind, normAddress, snippetOf, stripQuoted, uniqueAddresses } from "./parse";
@@ -88,21 +89,21 @@ async function runSync(reset: boolean): Promise<SyncResult> {
     return { status: "ok", saved, scanned, remaining };
   } catch (err) {
     console.error("Mail sync failed:", logText(err));
-    next.last_error = mailErrorText(err);
+    next.last_error = mailErrorText(err, config.provider);
     return { status: "error", error: next.last_error };
   } finally {
     await writeMailState(next);
   }
 }
 
-export function imapClient(config: MailConfig): ImapFlow {
+export async function imapClient(config: MailConfig): Promise<ImapFlow> {
   const client = new ImapFlow({
     host: config.host,
     port: config.port,
     // TLS from the start on 993; on any other port the connection must upgrade with STARTTLS or fail.
     secure: config.port === 993,
     doSTARTTLS: config.port === 993 ? undefined : true,
-    auth: { user: config.user, pass: config.password },
+    auth: await imapAuth(config),
     logger: false,
     disableAutoIdle: true,
     connectionTimeout: TIMEOUT_MS,
@@ -118,8 +119,8 @@ export type MailTestResult = { ok: true; sent: string; inbox: number } | { ok: f
 
 /** "Otestovať spojenie": logs in, finds Doručená and Odoslaná pošta and logs out. Reads no message, never throws. */
 export async function testMailbox(config: MailConfig): Promise<MailTestResult> {
-  const client = imapClient(config);
   try {
+    const client = await imapClient(config);
     await client.connect();
     try {
       const sent = await sentFolder(client, config.sentFolder);
@@ -130,12 +131,12 @@ export async function testMailbox(config: MailConfig): Promise<MailTestResult> {
     }
   } catch (err) {
     console.error("Mailbox test failed:", logText(err));
-    return { ok: false, error: mailErrorText(err) };
+    return { ok: false, error: mailErrorText(err, config.provider) };
   }
 }
 
 async function readMailbox(config: MailConfig, cursors: Record<string, FolderCursor>, match: LeadMatcher) {
-  const client = imapClient(config);
+  const client = await imapClient(config);
   await client.connect();
   try {
     const sent = await sentFolder(client, config.sentFolder);

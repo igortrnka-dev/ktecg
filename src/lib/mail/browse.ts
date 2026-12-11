@@ -78,19 +78,20 @@ export function htmlToText(html: string): string {
 
 /** Opens a connection, runs `fn` and always logs out; IMAP errors become a Slovak BrowseError. */
 async function withClient<T>(config: MailConfig, fn: (client: ImapFlow) => Promise<T>): Promise<T> {
-  const client = imapClient(config);
+  let client: ImapFlow;
   try {
+    client = await imapClient(config);
     await client.connect();
   } catch (err) {
     console.error("Schránka: connect failed:", logText(err));
-    throw new BrowseError(mailErrorText(err));
+    throw new BrowseError(mailErrorText(err, config.provider));
   }
   try {
     return await fn(client);
   } catch (err) {
     if (err instanceof BrowseError) throw err;
     console.error("Schránka:", logText(err));
-    throw new BrowseError(mailErrorText(err));
+    throw new BrowseError(mailErrorText(err, config.provider));
   } finally {
     await client.logout().catch(() => client.close());
   }
