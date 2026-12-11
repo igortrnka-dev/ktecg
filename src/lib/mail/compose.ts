@@ -1,9 +1,7 @@
 import { randomUUID } from "node:crypto";
-import nodemailer from "nodemailer";
 import MailComposer from "nodemailer/lib/mail-composer";
 import type { MailConfig } from "./config";
-import { logText } from "./errors";
-import { imapClient, sentFolder } from "./sync";
+import { storeSent, transport } from "./smtp";
 import { db } from "../supabase/admin";
 import { readOutreachSettings } from "../outreach/settings";
 
@@ -65,34 +63,11 @@ export async function sendComposed(config: MailConfig, mail: ComposedMail): Prom
   // Bcc goes only into the SMTP envelope, never into the headers.
   const raw = await composer.compile().build();
 
-  const transport = nodemailer.createTransport({
-    host: config.smtpHost,
-    port: config.smtpPort,
-    secure: config.smtpPort === 465,
-    requireTLS: config.smtpPort !== 465,
-    auth: { user: config.user, pass: config.password },
-    connectionTimeout: TIMEOUT_MS,
-    greetingTimeout: TIMEOUT_MS,
-    socketTimeout: TIMEOUT_MS * 3,
-  });
+  const t = await transport(config, TIMEOUT_MS * 3);
   try {
-    await transport.sendMail({ envelope: { from: config.user, to: [...mail.to, ...mail.cc, ...mail.bcc] }, raw });
+    await t.sendMail({ envelope: { from: config.user, to: [...mail.to, ...mail.cc, ...mail.bcc] }, raw });
   } finally {
-    transport.close();
+    t.close();
   }
-
-  try {
-    const client = imapClient(config);
-    await client.connect();
-    try {
-      const folder = await sentFolder(client, config.sentFolder);
-      await client.append(folder, raw, ["\\Seen"]);
-      return { folder };
-    } finally {
-      await client.logout().catch(() => client.close());
-    }
-  } catch (err) {
-    console.error("Schránka: copy to the sent folder failed:", logText(err));
-    return { folder: null };
-  }
+  return storeSent(config, raw);
 }

@@ -320,13 +320,13 @@ async function runTick(): Promise<TickResult> {
       } catch (err) {
         console.error("Outreach: e-mail not sent", msg.id, logText(err));
         if (isRecipientRejected(err)) {
-          await db().from("outreach_messages").update({ status: "failed", note: smtpErrorText(err) }).eq("id", msg.id);
+          await db().from("outreach_messages").update({ status: "failed", note: smtpErrorText(err, config?.provider) }).eq("id", msg.id);
           await stopLead(msg.campaign_id, msg.lead_id, "Neodoslané: adresa príjemcu bola odmietnutá.");
           continue;
         }
         // The server or the login failed: the e-mail waits for the next run.
         await db().from("outreach_messages").update({ status: "queued" }).eq("id", msg.id);
-        next.last_error = smtpErrorText(err);
+        next.last_error = smtpErrorText(err, config?.provider);
         return { status: "error", sent, error: next.last_error };
       }
     }
@@ -359,6 +359,6 @@ export async function sendTest(messageId: string): Promise<string> {
     return `Test odoslaný na ${to}. Odkaz na odhlásenie v teste patrí adrese ${msg.to_email ?? to}, neklikajte naň.`;
   } catch (err) {
     console.error("Outreach test failed:", logText(err));
-    return `Test sa neodoslal: ${smtpErrorText(err)}`;
+    return `Test sa neodoslal: ${smtpErrorText(err, config.provider)}`;
   }
 }
